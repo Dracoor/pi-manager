@@ -38,6 +38,23 @@ code{background:#0c0f12;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere
 ol li,ul li{margin:4px 0}
 .charrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .charrow img{width:48px;height:48px;border-radius:6px}
+.pl{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;align-self:start;position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
+.side input{margin-bottom:6px}.sc,.sp{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.sc{font-weight:600;margin-top:6px}.sc img{width:22px;height:22px;border-radius:4px}.sp{padding-left:18px;font-size:14px}
+.sc:hover,.sp:hover{background:#1f262e}.sc.on,.sp.on{background:#1c3340;color:var(--acc)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.subs,.daybar{display:flex;gap:4px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
+.subs button,.daybar button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+.subs button.on,.daybar button.on{border-color:var(--acc);color:var(--acc)}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}.tri .card,.quad .card{margin:0}
+.quad{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0}
+.mrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .bar{height:10px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:8px}.types div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
+.chip{display:inline-block;background:#0c0f12;border:1px solid var(--line);border-radius:12px;padding:1px 8px;margin:2px;font-size:12px;white-space:nowrap}
+.det td{white-space:normal;vertical-align:top}
+@media(max-width:800px){.pl{grid-template-columns:1fr}.side{position:static;max-height:none}}
 </style>
 </head>
 <body>
@@ -201,16 +218,17 @@ function analyze(p){const now=Date.now(),last=Date.parse(p.last),ex=[],fac={},st
 for(const pin of p.pins){
 if(pin.ex){const d=pin.ex,it=BYID[d.product_type_id],inst=Date.parse(pin.install),exp=Date.parse(pin.expiry);
 let tot=0;const n=d.cycle_time?Math.max(1,Math.round((exp-inst)/1000/d.cycle_time)):0;for(let k=0;k<n;k++)tot+=cycOut(d.qty_per_cycle,k,d.cycle_time);
-const hrs=(exp-inst)/36e5;ex.push({prod:it?.n||'Unknown',heads:d.heads?.length||0,rate:hrs>0?tot/hrs:0,total:tot,exp,left:exp-now})}
+const hrs=(exp-inst)/36e5;ex.push({prod:it?.n||'Unknown',heads:d.heads?.length||0,rate:hrs>0?tot/hrs:0,total:tot,exp,inst,left:exp-now,qty:d.qty_per_cycle,cyc:d.cycle_time,n})}
 else if(pin.s){const g=fac[pin.s.n]||(fac[pin.s.n]={name:pin.s.n,count:0,cycle:pin.s.c,stalled:0});g.count++;
-const lc=pin.lcs?Date.parse(pin.lcs):0;if(!lc||last-lc>2*pin.s.c*1000)g.stalled++}
+const lc=pin.lcs?Date.parse(pin.lcs):0;if(!lc||last-lc>2*pin.s.c*1000){g.stalled++;g.since=Math.min(g.since||Infinity,lc?lc+pin.s.c*1000:last)}}
 else if(pin.t){const cap=/Launchpad/.test(pin.t)?10000:/Storage/.test(pin.t)?12000:/Command Center/.test(pin.t)?500:0;
 if(cap){let used=0;for(const c of pin.contents)used+=c.amount*(BYID[c.type_id]?.v??0);stor.push({t:pin.t,cap,used,contents:pin.contents,cc:/Command Center/.test(pin.t)})}}}
 const supply={};for(const e of ex)supply[e.prod]=(supply[e.prod]||0)+e.rate;
 const imports=new Set(),groups=Object.values(fac).sort((a,b)=>(ITEMS[a.name]?.t||9)-(ITEMS[b.name]?.t||9));
-for(const g of groups){const r=ITEMS[g.name];g.cap=g.count*3600/g.cycle*(r?.o||0);g.run=0;if(!r?.in)continue;
-let poss=Infinity;for(const[i,q]of r.in){if(!(i in supply))imports.add(i);poss=Math.min(poss,(supply[i]||0)/q)}
-const cyc=Math.min(g.count*3600/g.cycle,poss);for(const[i,q]of r.in)supply[i]=(supply[i]||0)-cyc*q;
+const imp={};
+for(const g of groups){const r=ITEMS[g.name];const capC=g.count*3600/g.cycle;g.cap=capC*(r?.o||0);g.run=0;if(!r?.in)continue;
+let poss=Infinity;for(const[i,q]of r.in){if(!(i in supply)){imports.add(i);continue}poss=Math.min(poss,(supply[i]||0)/q)}
+const cyc=Math.min(capC,poss);for(const[i,q]of r.in){if(i in supply)supply[i]-=cyc*q;else imp[i]=(imp[i]||0)+cyc*q}
 supply[g.name]=(supply[g.name]||0)+cyc*r.o;g.run=cyc*r.o;g.util=g.cap?g.run/g.cap:0}
 const products=[],raw=[];for(const[n,v]of Object.entries(supply)){if(v<=.01)continue;const it=ITEMS[n]||{t:0,v:0,b:0};(it.t>=1?products:raw).push({n,rate:v,t:it.t,vol:it.v,base:it.b})}
 products.sort((a,b)=>b.t-a.t||b.rate-a.rate);
@@ -221,7 +239,8 @@ for(const e of ex){if(e.left<=0)issues.push([2,`${e.prod} extractor stopped`]);e
 for(const g of groups)if(g.stalled)issues.push([1,`${g.stalled}/${g.count} ${g.name} idle at last snapshot`]);
 if(fullAt<now)issues.push([2,'Storage probably full']);else if(fullAt<now+864e5)issues.push([1,'Storage full in '+dur(fullAt-now)]);
 if(imports.size)issues.push([0,'Needs imports: '+[...imports].join(', ')]);
-return{ex,groups,stor,products,raw,cap,used,fullAt,minLeft,issues,imports}}
+const cnt={ecu:ex.length,fac:groups.reduce((t,g)=>t+g.count,0),stall:groups.reduce((t,g)=>t+g.stalled,0),pads:stor.filter(x=>!x.cc).length};
+return{ex,groups,stor,products,raw,cap,used,fullAt,minLeft,issues,imports,imp,cnt}}
 function money(p,a,days){let gross=0,tax=0;for(const x of a.products){const q=x.rate*24*days,pr=prices.p[x.n]?.price||0;gross+=q*pr;tax+=q*x.base*cfg.skyhook/100}
 const fees=gross*(cfg.sales+cfg.broker)/100;return{gross,tax,fees,net:gross-tax-fees}}
 
@@ -249,15 +268,7 @@ return`<tr><td>${esc(p.charName)}</td><td>${pname(p)}</td><td>${esc(top?.n||'-')
 <td class="${a.minLeft==null?'mute':a.minLeft<=0?'bad':a.minLeft<864e5?'warn':''}">${a.minLeft==null?'-':dur(a.minLeft)}</td>
 <td><div class="bar"><i style="width:${Math.round(util*100)}%"></i></div></td><td>${Math.round(st*100)}%</td><td class="n">${isk(money(p,a,1).net)}</td><td class="mute">${ago(p.last)}</td></tr>`}).join('')}</tbody></table></div>
 <p class="mute">Prices: 7-day average in ${esc(prices.regionName||'?')} (${ago(prices.at)}). Extraction rates are estimated from each program's yield curve.</p>`}
-if(view==='planets'){$('#v-planets').innerHTML=P.length?P.map(({p,a})=>`<div class="card"><h3>${pname(p)} <span class="mute">· ${esc(p.charName)} · CC level ${p.level} · snapshot ${ago(p.last)}</span></h3>
-${a.issues.map(i=>`<div class="${sev(i[0])}">${esc(i[1])}</div>`).join('')}
-<div class="scroll"><table><thead><tr><th>Extractor</th><th class="n">Heads</th><th class="n">Avg units/h</th><th class="n">Program total</th><th>Ends</th></tr></thead><tbody>
-${a.ex.map(e=>`<tr><td>${esc(e.prod)}</td><td class="n">${e.heads}</td><td class="n">${fmt(e.rate)}</td><td class="n">${fmt(e.total)}</td><td class="${e.left<=0?'bad':e.left<864e5?'warn':''}">${dur(e.left)}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">None</td></tr>'}</tbody></table></div>
-<div class="scroll"><table><thead><tr><th>Factory</th><th class="n">Count</th><th class="n">Out/h</th><th class="n">Max/h</th><th>Use</th></tr></thead><tbody>
-${a.groups.map(g=>`<tr><td>${esc(g.name)} <span class="mute">P${ITEMS[g.name]?.t??'?'}</span></td><td class="n">${g.count}</td><td class="n">${g.run.toFixed(1)}</td><td class="n">${g.cap.toFixed(1)}</td><td><div class="bar"><i style="width:${Math.round((g.util||0)*100)}%"></i></div></td></tr>`).join('')||'<tr><td colspan="5" class="mute">None</td></tr>'}</tbody></table></div>
-<div class="scroll"><table><thead><tr><th>Leaves the planet</th><th class="n">Units/h</th><th class="n">Units/day</th><th class="n">m³/day</th></tr></thead><tbody>
-${[...a.products,...a.raw].map(x=>`<tr><td>${esc(x.n)} <span class="mute">P${x.t}${x.t?'':' surplus'}</span></td><td class="n">${x.rate.toFixed(1)}</td><td class="n">${fmt(x.rate*24)}</td><td class="n">${fmt(x.rate*24*x.vol)}</td></tr>`).join('')}</tbody></table></div>
-<p class="mute">Storage: ${fmt(a.used)} / ${fmt(a.cap)} m³ at snapshot${a.stor.flatMap(s=>s.contents).length?' · holding '+esc(a.stor.flatMap(s=>s.contents).map(c=>fmt(c.amount)+' '+(BYID[c.type_id]?.n||c.type_id)).join(', ')):''}</p></div>`).join(''):empty()}
+if(view==='planets')renderPlanets(P);
 if(view==='hauling'){const d=cfg.haulDays,rows=P.map(({p,a})=>({p,items:a.products.map(x=>({...x,q:x.rate*24*d})),raw:a.raw.reduce((s,x)=>s+x.rate*24*d*x.vol,0)}));
 const tot=rows.reduce((s,r)=>s+r.items.reduce((t,x)=>t+x.q*x.vol,0),0);
 $('#v-hauling').innerHTML=P.length?`<h2>Fetch run: next ${d} day${d>1?'s':''}</h2>
@@ -286,6 +297,61 @@ return`<div class="card charrow"><img alt="" src="https://images.evetech.net/cha
 $('#add').onclick=login;document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{chars=chars.filter(c=>c.id!==+b.dataset.rm);LS.set('pi.chars',chars);data.planets=data.planets.filter(p=>p.char!==+b.dataset.rm);LS.set('pi.data',data);render()})}
 if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e)e.value=cfg[k]}$('#cbhint').textContent=location.origin+location.pathname}}
 
+
+/* ---------- planets screen ---------- */
+let sel={char:null,planet:null},sub='overview',pfilter='';let ecuRows=[];
+const TYPES=['barren','temperate','oceanic','lava','gas','ice','storm','plasma'];
+const ttl=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const when=t=>new Date(t).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
+function mixCard(title,rows){const max=Math.max(1,...rows.map(r=>r[1]));
+return`<div class="card mix"><h3>${title}</h3>${rows.length?rows.map(([n,v])=>`<div class="mrow"><span>${esc(n)}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><b>${v>=100?fmt(v):v.toFixed(1)}</b></div>`).join(''):'<span class="mute">None</span>'}<small class="mute">units per hour</small></div>`}
+function renderPlanets(P){
+const scope=P.filter(({p})=>sel.planet?p.id===sel.planet:sel.char?p.char===sel.char:true);
+const title=sel.planet?scope[0]?.p.name:sel.char?chars.find(c=>c.id===sel.char)?.name:'All characters';
+const side=`<aside class="side"><input id="pf" placeholder="Filter planets" value="${esc(pfilter)}">
+<div class="sc ${!sel.char&&!sel.planet?'on':''}" data-all="1">All characters</div>
+${chars.map(c=>`<div class="sc ${sel.char===c.id&&!sel.planet?'on':''}" data-char="${c.id}"><img alt="" src="https://images.evetech.net/characters/${c.id}/portrait?size=32">${esc(c.name)}</div>`+
+P.filter(({p})=>p.char===c.id&&(!pfilter||p.name.toLowerCase().includes(pfilter.toLowerCase()))).map(({p,a})=>`<div class="sp ${sel.planet===p.id?'on':''}" data-planet="${p.id}"><span class="dot ${a.issues.some(i=>i[0]===2)?'bad':a.issues.some(i=>i[0]===1)?'warn':'ok'}"></span>${esc(p.name)} <span class="mute">${esc(ttl(p.type))}</span></div>`).join('')).join('')}</aside>`;
+const subs=`<div class="subs">${['overview','details','data'].map(x=>`<button data-sub="${x}" class="${sub===x?'on':''}">${ttl(x)}</button>`).join('')}</div>`;
+let body='';
+if(sub==='overview'){
+const stalls=scope.flatMap(({p,a})=>a.groups.filter(g=>g.stalled).map(g=>({p,g})));
+const flows=scope.filter(({a})=>a.fullAt<Date.now()+864e5);
+const tc={};for(const{p}of scope)tc[p.type]=(tc[p.type]||0)+1;
+const mix=[{},{},{},{},{}];for(const{a}of scope){for(const e of a.ex)mix[0][e.prod]=(mix[0][e.prod]||0)+e.rate;for(const g of a.groups){const t=ITEMS[g.name]?.t;if(t)mix[t][g.name]=(mix[t][g.name]||0)+g.run}}
+const ecus=scope.flatMap(({p,a})=>a.ex.map(e=>({p,e}))).sort((x,y)=>x.e.exp-y.e.exp);
+body=`<div class="tri">
+<div class="card"><h3>Stalled factories</h3><small class="mute">Idle at the last snapshot</small>${stalls.length?`<table><tr><th>Planet</th><th>Factory</th><th>Since</th></tr>${stalls.map(({p,g})=>`<tr><td>${esc(p.name)}</td><td>${esc(g.name)} <span class="mute">${g.stalled}/${g.count}</span></td><td class="bad">${when(g.since)}</td></tr>`).join('')}</table>`:'<p class="ok">None</p>'}</div>
+<div class="card"><h3>Storage overflows (24h)</h3><small class="mute">Launchpads and storage projected to fill</small>${flows.length?`<table><tr><th>Planet</th><th>Used</th><th>Full</th></tr>${flows.map(({p,a})=>`<tr><td>${esc(p.name)}</td><td>${Math.round(a.used/a.cap*100)}%</td><td class="${a.fullAt<Date.now()?'bad':'warn'}">${a.fullAt<Date.now()?'now':dur(a.fullAt-Date.now())}</td></tr>`).join('')}</table>`:'<p class="ok">None predicted</p>'}</div>
+<div class="card"><h3>Planet summary</h3><small class="mute">${scope.length} planets across ${Object.keys(tc).length} types</small><div class="types">${TYPES.map(t=>`<div><span>${ttl(t)}</span><b>${tc[t]||0}</b></div>`).join('')}</div></div></div>
+<div class="quad">${['P0 output (extraction)','P1 output','P2 output','P3 output','P4 output'].map((h,i)=>i<3||Object.keys(mix[i]).length?mixCard(h,Object.entries(mix[i]).sort((x,y)=>y[1]-x[1])):'').join('')}</div>
+<div class="card scroll"><h3>Extractor control units</h3><table><thead><tr><th>Character</th><th>Planet</th><th>Product</th><th class="n">Heads</th><th class="n">Qty / cycle</th><th class="n">Avg / h</th><th>Time left</th><th class="n">Cycles left</th><th>Expiry</th></tr></thead><tbody>
+${ecus.map(({p,e})=>`<tr><td>${esc(p.charName)}</td><td>${esc(p.name)} <span class="mute">${esc(p.type)}</span></td><td>${esc(e.prod)}</td><td class="n">${e.heads}</td><td class="n">${fmt(e.qty)}</td><td class="n">${fmt(e.rate)}</td><td class="${e.left<=0?'bad':e.left<6*36e5?'warn':''}">${dur(e.left)}</td><td class="n">${Math.max(0,e.left/1000/e.cyc).toFixed(1)}</td><td>${when(e.exp)}</td></tr>`).join('')}</tbody></table></div>`}
+if(sub==='details'){const d=cfg.haulDays;
+body=`<div class="daybar">${[1,2,3,7,14].map(x=>`<button data-days="${x}" class="${d===x?'on':''}">${x} day${x>1?'s':''}</button>`).join('')}<span class="mute">Bring = imports needed, Fetch = output to collect, over ${d} day${d>1?'s':''}</span></div>
+<div class="card scroll"><table class="det"><thead><tr><th>Planet</th><th>Status</th><th>Bring</th><th>Fetch</th><th>Storage</th><th>Extractors end</th></tr></thead><tbody>
+${scope.map(({p,a})=>{const st=a.cap?a.used/a.cap:0;return`<tr><td><b>${esc(p.name)}</b> <span class="mute">${esc(ttl(p.type))} · ${esc(p.charName)}</span></td>
+<td><span title="Extractors">ECU ${a.cnt.ecu}</span> · <span title="Factories">Fac ${a.cnt.fac}</span> · <span title="Launchpads/storage">Pad ${a.cnt.pads}</span> · <span class="${a.cnt.stall?'bad':'mute'}" title="Idle factories">Idle ${a.cnt.stall}</span></td>
+<td>${Object.entries(a.imp).map(([n,r])=>`<span class="chip">${esc(n)} ${fmt(r*24*d)}</span>`).join('')||'<span class="mute">–</span>'}</td>
+<td>${a.products.map(x=>`<span class="chip">${esc(x.n)} ${fmt(x.rate*24*d)}</span>`).join('')||'<span class="mute">–</span>'}</td>
+<td><div class="bar" title="${fmt(a.used)} / ${fmt(a.cap)} m³"><i style="width:${Math.min(100,st*100)}%;background:${st>.9?'var(--bad)':st>.7?'var(--warn)':'var(--acc)'}"></i></div><small class="mute">${Math.round(st*100)}%</small></td>
+<td class="${a.minLeft==null?'mute':a.minLeft<=0?'bad':a.minLeft<6*36e5?'warn':''}">${a.minLeft==null?'–':dur(a.minLeft)}</td></tr>`}).join('')}</tbody></table></div>`}
+if(sub==='data'){const rows=[];const now=Date.now();
+for(const{p,a}of scope)for(const e of a.ex)for(let k=0;k<e.n;k++){const st=e.inst+k*e.cyc*1000,u=cycOut(e.qty,k,e.cyc);rows.push([p.charName,p.name,e.prod,e.heads,k+1,st,st+e.cyc*1000,u,u*3600/e.cyc,st+e.cyc*1000<=now?'done':st<=now?'running':'future'])}
+rows.sort((x,y)=>x[5]-y[5]);ecuRows=rows;
+body=`<div class="card scroll"><h3>Extraction by cycle <span class="mute">${fmt(rows.length)} rows${rows.length>600?', first 600 shown':''}</span></h3> <button class="btn" id="ecucsv">Export CSV</button>
+<table><thead><tr><th>Character</th><th>Planet</th><th>Product</th><th class="n">Heads</th><th class="n">Cycle</th><th>Start</th><th>End</th><th class="n">Units</th><th class="n">Rate / h</th><th>Phase</th></tr></thead><tbody>
+${rows.slice(0,600).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td>${when(r[5])}</td><td>${when(r[6])}</td><td class="n">${fmt(r[7])}</td><td class="n">${fmt(r[8])}</td><td class="${r[9]==='running'?'ok':'mute'}">${r[9]}</td></tr>`).join('')}</tbody></table></div>`}
+if(!P.length)body=empty();
+$('#v-planets').innerHTML=`<div class="pl">${side}<div><h2 style="margin-top:0">Planets / ${esc(title||'')}</h2>${subs}${body}</div></div>`;
+const pf=$('#pf');pf.oninput=()=>{pfilter=pf.value;const pos=pf.selectionStart;renderPlanets(P);const n=$('#pf');n.focus();n.setSelectionRange(pos,pos)};
+document.querySelectorAll('[data-all]').forEach(e=>e.onclick=()=>{sel={char:null,planet:null};renderPlanets(P)});
+document.querySelectorAll('[data-char]').forEach(e=>e.onclick=()=>{sel={char:+e.dataset.char,planet:null};renderPlanets(P)});
+document.querySelectorAll('[data-planet]').forEach(e=>e.onclick=()=>{sel={char:null,planet:+e.dataset.planet};renderPlanets(P)});
+document.querySelectorAll('[data-sub]').forEach(e=>e.onclick=()=>{sub=e.dataset.sub;renderPlanets(P)});
+document.querySelectorAll('[data-days]').forEach(e=>e.onclick=()=>{cfg.haulDays=+e.dataset.days;LS.set('pi.cfg',cfg);renderPlanets(P)});
+const ec=$('#ecucsv');if(ec)ec.onclick=()=>{const L=[['Character','Planet','Product','Heads','Cycle','Start','End','Units','RatePerHour','Phase'],...ecuRows.map(r=>[r[0],r[1],r[2],r[3],r[4],new Date(r[5]).toISOString(),new Date(r[6]).toISOString(),r[7],Math.round(r[8]),r[9]])];
+const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([L.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));x.download='pi-extraction.csv';x.click()}}
 /* ---------- wiring ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#refresh').onclick=refreshAll;
