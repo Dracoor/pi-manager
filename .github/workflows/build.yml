@@ -30,8 +30,8 @@ jobs:
           test "$(curl -sk -o /dev/null -w '%{http_code}' -d '{}' https://localhost:47443/api/cfg)" = 403
           time docker stop pit && docker start pit && sleep 4
           curl -skf https://localhost:47443/api/state | grep -q '"days":17'
-          docker exec pit pkill -f server.js; sleep 4
-          test "$(docker inspect -f '{{.State.Running}}' pit)" = false
+          docker exec pit pkill -9 -f server.js; sleep 6
+          curl -skf https://localhost:47443/api/state | grep -q '"days":17'
           docker logs pit
       - uses: docker/build-push-action@v6
         with:
