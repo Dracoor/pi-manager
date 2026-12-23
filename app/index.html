@@ -79,6 +79,7 @@ ol li,ul li{margin:4px 0}
 .chipt{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:4px 10px;cursor:pointer;font-size:13px}.chipt input{display:none}.chipt.on{border-color:var(--acc);background:#16303a}
 .tier{font-size:12px;padding:1px 6px;border-radius:4px;background:#22303a}.tier.t0{color:#9fd0ff}.tier.t1{color:#8fd16a}.tier.t2{color:#e6c86f}.tier.t3{color:#e69a5f}.tier.t4{color:#c77fe0}
 .card.warn{border-color:var(--warn);color:var(--warn)}
+.shipbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 10px;font-size:14px}.shipbar select{width:auto}.shipbar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}.shipbar input[type=checkbox]{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -112,7 +113,6 @@ ol li,ul li{margin:4px 0}
 <div><label for="hub">Selling system (prices use its region)</label><input id="hub"></div>
 <div><label for="days">Days in income period</label><input id="days" type="number" min="1" step="1"></div>
 <div><label for="sales">Base sales tax % (before Accounting skill; 7.5 today)</label><input id="sales" type="number" step="0.1"></div>
-<div><label for="seller">Character who sells (sales tax uses their Accounting)</label><select id="seller"></select></div>
 <div><label for="broker">Default broker fee + SCC % (each character can override on the Characters screen; 0 if selling to buy orders)</label><input id="broker" type="number" step="0.1"></div>
 <div><label for="skyhook">Skyhook / customs export tax %</label><input id="skyhook" type="number" step="0.1"></div>
 <div><label for="plex">PLEX price (ISK each)</label><input id="plex" type="number" step="1000"></div>
@@ -151,8 +151,8 @@ const BYID={};for(const[n,o]of Object.entries(ITEMS)){o.n=n;BYID[o.id]=o}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,seller:'',auto:true,compact:false,brokerBy:{}};
-let cfg={...DEF,...LS.get('pi.cfg',{})};if(cfg.sales===4.5)cfg.sales=7.5;if(cfg.broker===1.5)cfg.broker=11.52;
+const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{}};
+let cfg={...DEF,...LS.get('pi.cfg',{})};if(cfg.sales===4.5)cfg.sales=7.5;cfg.shipTo=cfg.shipTo||{};if(cfg.seller){for(const c of LS.get('pi.chars',[]))if(c.id!=cfg.seller)cfg.shipTo[c.id]=+cfg.seller;delete cfg.seller}if(cfg.broker===1.5)cfg.broker=11.52;
 let chars=LS.get('pi.chars',[]);
 let data=LS.get('pi.data',{planets:[],skills:{},at:null});
 let prices=LS.get('pi.prices',{regionName:'',at:null,p:{}});
@@ -291,8 +291,9 @@ if(fullAt<now)issues.push([2,'Storage probably full']);else if(fullAt<now+864e5)
 if(imports.size)issues.push([0,'Needs imports: '+[...imports].join(', ')]);
 const cnt={ecu:ex.length,fac:groups.reduce((t,g)=>t+g.count,0),stall:groups.reduce((t,g)=>t+g.stalled,0),pads:stor.filter(x=>!x.cc).length};
 return{ex,groups,stor,products,raw,cap,used,fullAt,minLeft,issues,imports,imp,cnt}}
-function money(p,a,days){let gross=0,tax=0;for(const x of a.products){const q=x.rate*24*days,pr=prices.p[x.n]?.price||0;gross+=q*pr;tax+=q*x.base*cfg.skyhook/100}
-const who=cfg.seller?+cfg.seller:p.char,fees=gross*(salesTax(who)+brokerFee(who))/100;return{gross,tax,fees,net:gross-tax-fees}}
+function sellerOf(cid){const t=cfg.shipTo?.[cid];return t&&chars.some(c=>c.id===t)?t:cid}
+function money(p,a,days,who0){let gross=0,tax=0;for(const x of a.products){const q=x.rate*24*days,pr=prices.p[x.n]?.price||0;gross+=q*pr;tax+=q*x.base*cfg.skyhook/100}
+const who=who0??sellerOf(p.char),fees=gross*(salesTax(who)+brokerFee(who))/100;return{gross,tax,fees,net:gross-tax-fees}}
 
 /* ---------- views ---------- */
 function show(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -334,16 +335,25 @@ ${rows.flatMap(r=>r.items.map(x=>`<tr><td>${esc(r.p.charName)}</td><td>${pname(r
 const hd=$('#hd');if(hd)hd.oninput=()=>{cfg.haulDays=+hd.value;LS.set('pi.cfg',cfg);render()};
 const cb=$('#csv');if(cb)cb.onclick=()=>{const lines=[['Character','Planet','Item','Units','m3','Value']];for(const r of rows)for(const x of r.items)lines.push([r.p.charName,r.p.name,x.n,Math.round(x.q),Math.round(x.q*x.vol),Math.round(x.q*(prices.p[x.n]?.price||0))]);
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-haul.csv';a.click()}}
-if(view==='income'){const by={};for(const{p,a}of P){const m=money(p,a,cfg.days);const o=by[p.charName]||(by[p.charName]={gross:0,tax:0,fees:0,net:0,rows:[]});for(const k of['gross','tax','fees','net'])o[k]+=m[k];o.rows.push({p,a,m})}
-const net=Object.values(by).reduce((s,o)=>s+o.net,0),plex=cfg.plex*cfg.plexN;
+if(view==='income'){const by={};for(const{p,a}of P){const m=money(p,a,cfg.days),own=money(p,a,cfg.days,p.char);const o=by[p.char]||(by[p.char]={gross:0,tax:0,fees:0,net:0,own:0,rows:[]});for(const k of['gross','tax','fees','net'])o[k]+=m[k];o.own+=own.net;o.rows.push({p,a,m})}
+const net=Object.values(by).reduce((s,o)=>s+o.net,0),plex=cfg.plex*cfg.plexN,fee=id=>salesTax(id)+brokerFee(id);
 $('#v-income').innerHTML=P.length?`<h2>Income over ${cfg.days} days</h2><div class="kpis">
 <div class="kpi"><b>${isk(net)}</b><span>account net</span></div><div class="kpi"><b>${isk(plex)}</b><span>PLEX cost (${cfg.plexN} × ${isk(cfg.plex)})</span></div>
 <div class="kpi"><b class="${net>=plex?'ok':'warn'}">${plex?Math.round(net/plex*100):0}%</b><span>coverage</span></div><div class="kpi"><b class="${net>=plex?'ok':'bad'}">${isk(net-plex)}</b><span>surplus / shortfall</span></div></div>
-${Object.entries(by).map(([c,o])=>`<div class="card scroll"><h3>${esc(c)} <span class="mute">net ${isk(o.net)}</span></h3><table><thead><tr><th>Planet</th><th>Product</th><th class="n">Units</th><th class="n">Price</th><th class="n">Gross</th><th class="n">Export tax</th><th class="n">Market fees</th><th class="n">Net</th></tr></thead><tbody>
-${o.rows.map(({p,a,m})=>`<tr><td>${pname(p)}</td><td>${esc(a.products.map(x=>x.n).join(', ')||'-')}</td><td class="n">${fmt(a.products.reduce((s,x)=>s+x.rate*24*cfg.days,0))}</td><td class="n">${a.products[0]?fmt(prices.p[a.products[0].n]?.price):'-'}</td><td class="n">${isk(m.gross)}</td><td class="n">${isk(m.tax)}</td><td class="n">${isk(m.fees)}</td><td class="n"><b>${isk(m.net)}</b></td></tr>`).join('')}</tbody></table></div>`).join('')}
-<p class="mute">Sales tax ${cfg.seller?(salesTax(+cfg.seller).toFixed(2)+'% ('+esc(chars.find(c=>c.id==cfg.seller)?.name||'')+')'):'from each planet owner\'s Accounting skill'} + broker & SCC ${cfg.seller?brokerFee(+cfg.seller)+'%':'per character'} on gross; export tax ${cfg.skyhook}% of each item's base value. Change these in Settings.</p>`:empty()}
+${Object.entries(by).map(([cid,o])=>{cid=+cid;const c=chars.find(x=>x.id===cid),sel=sellerOf(cid),ship=sel!==cid,others=chars.filter(x=>x.id!==cid),diff=o.net-o.own;
+return`<div class="card scroll"><h3>${esc(c?.name||'')} <span class="mute">net ${isk(o.net)}</span></h3>
+<div class="shipbar"><label><input type="checkbox" data-ship="${cid}" ${ship?'checked':''} ${others.length?'':'disabled'}> Ship to another character for sale</label>
+${ship?`<select data-shipto="${cid}">${others.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.name)} (${fee(x.id).toFixed(2)}% fees)</option>`).join('')}</select>`:''}
+<span class="mute">Selling as <b>${esc(chars.find(x=>x.id===sel)?.name||'')}</b>: sales tax ${salesTax(sel).toFixed(2)}% + broker & SCC ${brokerFee(sel)}% = ${fee(sel).toFixed(2)}%</span>
+${ship?`<span class="${diff>=0?'ok':'bad'}">${diff>=0?'Saves':'Costs'} ${isk(Math.abs(diff))} vs selling as ${esc(c?.name||'')} (${fee(cid).toFixed(2)}%)</span>`:''}</div>
+<table><thead><tr><th>Planet</th><th>Product</th><th class="n">Units</th><th class="n">Price</th><th class="n">Gross</th><th class="n">Export tax</th><th class="n">Market fees</th><th class="n">Net</th></tr></thead><tbody>
+${o.rows.map(({p,a,m})=>`<tr><td>${pname(p)}</td><td>${esc(a.products.map(x=>x.n).join(', ')||'-')}</td><td class="n">${fmt(a.products.reduce((s,x)=>s+x.rate*24*cfg.days,0))}</td><td class="n">${a.products[0]?fmt(prices.p[a.products[0].n]?.price):'-'}</td><td class="n">${isk(m.gross)}</td><td class="n">${isk(m.tax)}</td><td class="n">${isk(m.fees)}</td><td class="n"><b>${isk(m.net)}</b></td></tr>`).join('')}</tbody></table></div>`}).join('')}
+<p class="mute">Market fees use the selling character's sales tax (from their Accounting skill) and broker & SCC % (set on the Characters screen). Export tax is ${cfg.skyhook}% of each item's base value, paid by the planet owner.</p>`:empty();
+if(P.length){const el=$('#v-income'),save=()=>{LS.set('pi.cfg',cfg);render()};
+el.querySelectorAll('[data-ship]').forEach(b=>b.onchange=()=>{const id=+b.dataset.ship;if(b.checked){const best=chars.filter(x=>x.id!==id).sort((x,y)=>fee(x.id)-fee(y.id))[0];if(best)cfg.shipTo[id]=best.id}else delete cfg.shipTo[id];save()});
+el.querySelectorAll('[data-shipto]').forEach(s=>s.onchange=()=>{cfg.shipTo[+s.dataset.shipto]=+s.value;save()})}}
 if(view==='chars')renderChars();
-if(view==='settings'){$('#seller').innerHTML='<option value="">Each planet\'s own character</option>'+chars.map(c=>`<option value="${c.id}">${esc(c.name)} (${(salesTax(c.id)+brokerFee(c.id)).toFixed(2)}% total fees)</option>`).join('');for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e)e.value=cfg[k]}$('#cbhint').textContent=location.origin+location.pathname}}
+if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e)e.value=cfg[k]}$('#cbhint').textContent=location.origin+location.pathname}}
 
 
 /* ---------- planets screen ---------- */
