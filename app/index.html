@@ -86,6 +86,22 @@ ol li,ul li{margin:4px 0}
 .nowl{stroke:var(--bad);stroke-dasharray:4 3}.nowt{fill:var(--bad)!important;font-size:10px}.capl{stroke:var(--bad);stroke-dasharray:6 4;opacity:.7}.capt{fill:var(--bad)!important}
 .lg2{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12px;color:var(--mute);margin:4px 0 8px}.lg2 i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle}
 .cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}tr.tot td{font-weight:600;border-top:1px solid var(--line)}
+.mkt{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px}.mside{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:10px;max-height:calc(100vh - 90px);display:flex;flex-direction:column}
+.mtiers{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:8px 0}.mtiers button,.rng button,.tbtn button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:3px 8px;cursor:pointer;font-size:13px}.mtiers button.on,.rng button.on{background:var(--acc);color:#04161b;border-color:var(--acc)}
+.tg.sm{font-size:13px;margin-left:auto}.mhead{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);text-transform:uppercase;padding:4px 2px;border-bottom:1px solid var(--line)}
+.mlist{overflow:auto;flex:1}.mi{display:grid;grid-template-columns:minmax(0,1fr) 60px 92px;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.mi:hover{background:#1c232b}.mi.on{background:#16303a}
+.hub{position:relative}.hub small[style]{position:absolute;right:10px;top:10px;float:none!important}.mi b{font-weight:600}.mi small{display:block;font-size:11px}.mi .n{text-align:right}.mine{color:var(--acc);font-size:10px}.spk{width:60px;height:18px}
+.mtop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px;font-size:14px}.mtop label{display:inline-flex;gap:6px;align-items:center}.mtop input{width:110px}.mtop select{width:auto}
+.hubs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}.hub{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}.hub.on{border-color:var(--acc);box-shadow:inset 0 2px 0 var(--acc)}.hv{font-size:20px;font-weight:600}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:12px}.mgrid .card{margin:0}.mhd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.rng{display:flex;gap:4px}
+.how .hw{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}.how .big{font-size:22px;font-weight:700}.how label{display:flex;gap:8px;align-items:center;margin-top:8px}.how input{max-width:150px}.tbtn{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.hstats div{display:flex;flex-direction:column}.hstats small{color:var(--mute);font-size:11px}.hstats b{font-size:16px}.obook{margin-top:10px}.obook td{padding:3px 8px}
+@media(max-width:1300px){.mgrid{grid-template-columns:1fr}}@media(max-width:900px){.mkt{grid-template-columns:1fr}.mside{position:static;max-height:420px}}
+.tbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}.tbar #tq{max-width:320px}.lgx{display:inline-flex;align-items:center;gap:6px;font-size:13px}.lgx i{width:20px;height:2px;display:inline-block}.lgx .up{background:#7fb3ff}.lgx .dn{background:#6fe0b8}
+.tcols{position:relative;height:28px;font-weight:600;font-size:14px}.tcols div{position:absolute;top:0}.tbox{padding:6px;overflow:auto}.tree{width:100%;min-width:1100px;height:auto;display:block}
+.tn rect{fill:#141a20;stroke:var(--line)}.tn text{fill:var(--mute);font-size:12px;pointer-events:none}.tn{cursor:pointer}.tn:hover rect{stroke:var(--acc)}
+.tn.mine rect{stroke:var(--warn);stroke-width:1.5}.tn.mine text{fill:var(--ink)}.tn.hl rect{fill:#12302e;stroke:#6fe0b8}.tn.up rect{fill:#13243a;stroke:#7fb3ff}.tn.hl text{fill:#fff;font-weight:600}.tn.pin rect{fill:#1a3a4a;stroke:#fff;stroke-width:1.5}
+.tree path{fill:none;stroke-width:1.6}.tree .eu{stroke:#7fb3ff;opacity:.8}.tree .ed{stroke:#6fe0b8;opacity:.7}
 </style>
 </head>
 <body>
@@ -95,6 +111,8 @@ ol li,ul li{margin:4px 0}
 <button data-v="overview" class="on">Overview</button>
 <button data-v="planets">Planets</button>
 <button data-v="assets">Assets</button>
+<button data-v="market">Market</button>
+<button data-v="tree">PI Tree</button>
 <button data-v="hauling">Hauling</button>
 <button data-v="income">Income</button>
 <button data-v="chars">Characters</button>
@@ -108,6 +126,8 @@ ol li,ul li{margin:4px 0}
 <section id="v-overview" class="on"></section>
 <section id="v-planets"></section>
 <section id="v-assets"></section>
+<section id="v-market"></section>
+<section id="v-tree"></section>
 <section id="v-hauling"></section>
 <section id="v-income"></section>
 <section id="v-chars"></section>
@@ -232,7 +252,7 @@ pins.push(o)}
 planets.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins})}
 try{assets[c.id]=await readAssets(c)}catch(e){assets[c.id]=assets[c.id]||[];sync[c.id]={note:e.message}}
 sync[c.id]={...(sync[c.id]?.note?{note:sync[c.id].note}:{}),at:new Date().toISOString()}}
-catch(e){sync[c.id]={at:sync[c.id]?.at,err:e.message};msg(c.name+': '+e.message,1)}}
+catch(e){sync[c.id]={at:sync[c.id]?.at,err:e.message};for(let i=planets.length-1;i>=0;i--)if(planets[i].char===c.id)planets.splice(i,1);planets.push(...data.planets.filter(p=>p.char===c.id));msg(c.name+': '+e.message,1)}}
 planets.sort((a,b)=>chars.findIndex(c=>c.id===a.char)-chars.findIndex(c=>c.id===b.char));
 data={planets,skills,sync,info,assets,at:new Date().toISOString()};LS.set('pi.data',data);LS.set('pi.names',names);
 await loadPrices();msg('Refreshed '+(only?list0.map(c=>c.name).join(', '):planets.length+' planets')+'.')}
@@ -264,7 +284,7 @@ const p={},cut=Date.now()-7*864e5;
 await Promise.all([...need].map(async n=>{const it=ITEMS[n];if(!it)return;try{const h=await esi(`/markets/${con.region_id}/history/?type_id=${it.id}`);
 let v=0,w=0;for(const x of h)if(Date.parse(x.date)>cut){v+=x.volume;w+=x.average*x.volume}
 const v30=h.filter(x=>Date.parse(x.date)>Date.now()-30*864e5).reduce((a,x)=>a+x.volume,0);p[n]={price:v?w/v:(h.at(-1)?.average||0),vol30:v30/30}}catch{}}));
-prices={regionName:reg.name,at:new Date().toISOString(),p};LS.set('pi.prices',prices)}
+prices={regionName:reg.name,regionId:con.region_id,systemId:sys.id,at:new Date().toISOString(),p};LS.set('pi.prices',prices)}
 catch(e){msg('Prices: '+e.message,1)}}
 
 /* ---------- analysis ---------- */
@@ -328,6 +348,8 @@ return`<tr><td>${esc(p.charName)}</td><td>${pname(p)}</td><td>${esc(top?.n||'-')
 <p class="mute">Prices: 7-day average in ${esc(prices.regionName||'?')} (${ago(prices.at)}). Extraction rates are estimated from each program's yield curve.</p>`}
 if(view==='planets')renderPlanets(P);
 if(view==='assets')renderAssets();
+if(view==='market')renderMarket();
+if(view==='tree')renderTree();
 if(view==='hauling'){const d=cfg.haulDays,rows=P.map(({p,a})=>({p,items:a.products.map(x=>({...x,q:x.rate*24*d})),raw:a.raw.reduce((s,x)=>s+x.rate*24*d*x.vol,0)}));
 const tot=rows.reduce((s,r)=>s+r.items.reduce((t,x)=>t+x.q*x.vol,0),0);
 $('#v-hauling').innerHTML=P.length?`<h2>Fetch run: next ${d} day${d>1?'s':''}</h2>
@@ -507,21 +529,22 @@ if(o.cap)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(o.cap)}" y2="${Y(o.cap)}" class
 g+=nowLine(X,o.x0,o.x1,T,yb);
 const lg=o.series.filter(s=>s.name).map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
 return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg>${lg?`<div class="lg2">${lg}</div>`:''}`}
-function simPlanet(p){const now=Date.now(),exs=[],facs=[],inv={},start={};
+function simPlanet(p){const now=Date.now(),T0=Math.min(now,Date.parse(p.last)||now),exs=[],facs=[],inv={},start={};
 for(const pin of p.pins){for(const c of pin.contents||[]){const it=BYID[c.type_id];if(it)inv[it.n]=(inv[it.n]||0)+c.amount}
 if(pin.ex){const d=pin.ex,it=BYID[d.product_type_id];if(!it)continue;const inst=Date.parse(pin.install),exp=Date.parse(pin.expiry),cyc=d.cycle_time*1000;
 exs.push({n:it.n,inst,exp,cyc,qty:d.qty_per_cycle,heads:d.heads?.length||0,cycles:Math.max(0,Math.round((exp-inst)/cyc))})}
-else if(pin.s){const r=ITEMS[pin.s.n];if(!r?.in)continue;const c=pin.s.c*1000,l=pin.lcs?Date.parse(pin.lcs):0;facs.push({n:pin.s.n,t:r.t,r,c,busy:l&&l+c>now?l+c:0,iv:l?[[l,l+c,1]]:[]})}}
-Object.assign(start,inv);facs.sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n));
-const end=Math.min(now+7*864e5,Math.max(now+864e5,...exs.map(e=>e.exp))),prod={},cons={},series=[],step=6e4;
-const kx=exs.map(e=>Math.max(0,Math.floor((now-e.inst)/e.cyc)));let busyT=0,over=null;
+else if(pin.s){const r=ITEMS[pin.s.n];if(!r?.in)continue;const c=pin.s.c*1000,l=pin.lcs?Date.parse(pin.lcs):0;facs.push({n:pin.s.n,t:r.t,r,c,busy:l&&l+c>T0?l+c:0,iv:l?[[l,l+c,1]]:[]})}}
+facs.sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n));
+const end=Math.min(now+7*864e5,Math.max(now+864e5,...exs.map(e=>e.exp))),prod={},cons={},series=[],step=now-T0>10*864e5?3e5:6e4;
+const kx=exs.map(e=>Math.max(0,Math.floor((T0-e.inst)/e.cyc)));let busyT=0,over=null,live=false,i=0;
 const vol=()=>Object.entries(inv).reduce((s,[n,q])=>s+q*(ITEMS[n]?.v||0),0);
-for(let t=now,i=0;t<=end;t+=step,i++){
-exs.forEach((e,j)=>{while(kx[j]<e.cycles&&e.inst+(kx[j]+1)*e.cyc<=t){const u=cycOut(e.qty,kx[j],e.cyc/1000);inv[e.n]=(inv[e.n]||0)+u;prod[e.n]=(prod[e.n]||0)+u;kx[j]++}});
-for(const f of facs){if(f.busy&&f.busy<=t){inv[f.n]=(inv[f.n]||0)+f.r.o;prod[f.n]=(prod[f.n]||0)+f.r.o;f.busy=0}
-if(!f.busy&&f.r.in.every(([n,q])=>(inv[n]||0)>=q)){for(const[n,q]of f.r.in){inv[n]-=q;cons[n]=(cons[n]||0)+q}f.busy=t+f.c;f.iv.push([t,t+f.c,0])}
-if(f.busy)busyT+=step}
-if(i%15===0){const v=vol();series.push([t,v,{...inv}]);if(over==null&&p._cap&&v>p._cap)over=t}}
+for(let t=T0;t<=end;t+=step){
+exs.forEach((e,j)=>{while(kx[j]<e.cycles&&e.inst+(kx[j]+1)*e.cyc<=t){const u=cycOut(e.qty,kx[j],e.cyc/1000);inv[e.n]=(inv[e.n]||0)+u;if(live)prod[e.n]=(prod[e.n]||0)+u;kx[j]++}});
+for(const f of facs){if(f.busy&&f.busy<=t){inv[f.n]=(inv[f.n]||0)+f.r.o;if(live)prod[f.n]=(prod[f.n]||0)+f.r.o;f.busy=0}
+if(!f.busy&&f.r.in.every(([n,q])=>(inv[n]||0)>=q)){for(const[n,q]of f.r.in){inv[n]-=q;if(live)cons[n]=(cons[n]||0)+q}f.busy=t+f.c;f.iv.push([t,t+f.c,0])}
+if(live&&f.busy)busyT+=step}
+if(!live&&t+step>now){live=true;Object.assign(start,inv)}
+if(live&&i++%15===0){const v=vol();series.push([t,v,{...inv}]);if(over==null&&p._cap&&v>p._cap)over=t}}
 return{now,end,exs,facs,prod,cons,start,inv,series,over,util:facs.length?busyT/(facs.length*(end-now)):0}}
 function planetPage(p,a){const now=Date.now();p._cap=a.cap;const S=simPlanet(p);
 const col=n=>MIXC[Object.keys(ITEMS).indexOf(n)%MIXC.length];
@@ -546,7 +569,7 @@ ${rows.map(r=>`<tr><td><span class="cdot" style="background:${r[1]}"></span>${es
 <tr class="tot"><td>Totals</td><td class="n">${fmt(T[2])}</td><td class="n">${fmt(T[3])}</td><td class="n">${fmt(T[4])}</td><td class="n">${fmt(T[5])}</td><td class="n">${fmt(T[6])}</td><td></td><td class="n">${T[8]}</td></tr></tbody></table></div></div>`}
 // factory status map
 let fac='<div class="card"><h3>Factory status map</h3><small class="mute">No factories on this planet</small></div>';
-if(S.facs.length){const x0=Math.min(now-3*36e5,...S.facs.flatMap(f=>f.iv.map(v=>v[0]))),x1=Math.min(S.end,now+48*36e5),W=640,L=150,R=10,T=24,rh=16,H=T+S.facs.length*rh+8,X=t=>(L+(Math.max(x0,Math.min(x1,t))-x0)/(x1-x0)*(W-L-R)).toFixed(1);
+if(S.facs.length){const x0=now-6*36e5,x1=Math.min(S.end,now+48*36e5),W=640,L=150,R=10,T=24,rh=16,H=T+S.facs.length*rh+8,X=t=>(L+(Math.max(x0,Math.min(x1,t))-x0)/(x1-x0)*(W-L-R)).toFixed(1);
 let g=tAxis(x0,x1,X,4).replace(/y="20"/g,'y="12"').replace(/y1="4" y2="8"/g,'y1="18" y2="18"');
 S.facs.forEach((f,i)=>{const y=T+i*rh,c=col(f.n);g+=`<text x="${L-6}" y="${y+10}" text-anchor="end">P${f.t} ${esc(f.n)}</text><rect x="${L}" y="${y+1}" width="${W-L-R}" height="${rh-3}" fill="#0b0e12"/>`;
 for(const[s0,s1,h]of f.iv)if(s1>x0&&s0<x1)g+=`<rect x="${X(s0)}" y="${y+1}" width="${Math.max(1,X(s1)-X(s0))}" height="${rh-3}" fill="${c}" fill-opacity="${h?.95:.6}"><title>${esc(f.n)} ${tmS(s0)}–${tmS(s1)}${h?' (last known cycle)':' (forecast)'}</title></rect>`});
@@ -554,11 +577,11 @@ g+=nowLine(X,x0,x1,T-4,H-6);
 const prods=[...new Set(S.facs.map(f=>f.n))];
 fac=`<div class="card"><h3>Factory status map</h3><small class="mute">${S.facs.length} factories · coloured = running, dark = idle (next 48h simulated from the snapshot)</small><svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg>
 <div class="scroll"><table><thead><tr><th>Material</th><th class="n">Factories</th><th class="n">Forecast output</th><th class="n">Busy</th></tr></thead><tbody>
-${prods.map(n=>{const fs=S.facs.filter(f=>f.n===n),b=fs.reduce((s,f)=>s+f.iv.filter(v=>!v[2]).reduce((q,v)=>q+Math.min(v[1],S.end)-v[0],0),0)/(fs.length*(S.end-now));
+${prods.map(n=>{const fs=S.facs.filter(f=>f.n===n),b=fs.reduce((s,f)=>s+f.iv.reduce((q,v)=>q+Math.max(0,Math.min(v[1],S.end)-Math.max(v[0],now)),0),0)/(fs.length*(S.end-now));
 return`<tr><td><span class="cdot" style="background:${col(n)}"></span>${esc(n)}</td><td class="n">${fs.length}</td><td class="n">${fmt(S.prod[n]||0)}</td><td class="n ${b<.5?'warn':''}">${Math.round(b*100)}%</td></tr>`}).join('')}</tbody></table></div></div>`}
 // storage forecast
 const items=[...new Set(S.series.flatMap(x=>Object.keys(x[2])))].filter(n=>S.series.some(x=>x[2][n]>0));
-const st=`<div class="card"><h3>Storage forecast</h3><small class="mute">Launchpads + storage + command center: ${fmt(a.used)} m³ now of ${fmt(a.cap)} m³ (${a.cap?Math.round(a.used/a.cap*100):0}%) · peak ${fmt(Math.max(0,...S.series.map(x=>x[1])))} m³ by ${when(S.end)}</small>
+const st=`<div class="card"><h3>Storage forecast</h3><small class="mute">Launchpads + storage + command center: about ${fmt(S.series[0]?.[1])} m³ now of ${fmt(a.cap)} m³ (${a.cap?Math.round((S.series[0]?.[1]||0)/a.cap*100):0}%) · peak ${fmt(Math.max(0,...S.series.map(x=>x[1])))} m³ by ${when(S.end)}</small>
 ${lineChart({W:1500,H:300,x0:S.now,x1:S.end,cap:a.cap,ymax:Math.max(...S.series.map(x=>x[1])),ylab:'Volume m³',series:[{pts:S.series.map(x=>[x[0],x[1]]),color:'#cfe8f0',fill:1,fo:.08,w:2,name:'Total'},...items.map(n=>({pts:S.series.map(x=>[x[0],(x[2][n]||0)*ITEMS[n].v]),color:col(n),name:n}))]})}</div>`;
 // pin flows
 const all=[...new Set([...Object.keys(S.prod),...Object.keys(S.cons),...Object.keys(S.start)])].sort((x,y)=>(ITEMS[x]?.t??9)-(ITEMS[y]?.t??9));
@@ -567,9 +590,119 @@ ${all.map(n=>`<tr><td><span class="cdot" style="background:${col(n)}"></span><sp
 <small class="mute">Forecast assumes all routes share one pool and no imports arrive; factories needing imports run only on what's already stored.</small></div>`;
 return chips+`<div class="duo">${ecu}${fac}</div>${st}${fl}`}
 
+/* ---------- market ---------- */
+const P0PLANETS={"Aqueous Liquids":"Barren, Gas, Ice, Oceanic, Storm, Temperate","Autotrophs":"Temperate","Base Metals":"Barren, Gas, Lava, Plasma, Storm","Carbon Compounds":"Barren, Oceanic, Temperate","Complex Organisms":"Oceanic, Temperate","Felsic Magma":"Lava","Heavy Metals":"Ice, Lava, Plasma","Ionic Solutions":"Gas, Storm","Microorganisms":"Barren, Ice, Oceanic, Temperate","Noble Gas":"Gas, Ice, Storm","Noble Metals":"Barren, Plasma","Non-CS Crystals":"Lava, Plasma","Planktic Colonies":"Ice, Oceanic","Reactive Gas":"Gas","Suspended Plasma":"Lava, Plasma, Storm"};
+const HUBS=[['jita','Jita',10000002,60003760],['amarr','Amarr',10000043,60008494],['dodixie','Dodixie',10000032,60011866],['rens','Rens',10000030,60004588],['hek','Hek',10000042,60005686]];
+let mk={sel:null,tier:-1,q:'',mine:false,qty:0,hub:'home',range:90,who:0,target:null,loading:0},mhist=LS.get('pi.mhist',{at:0,r:0,h:{}}),mord={},rhist={};
+const fmtP=v=>!v?'–':v<1000?v.toLocaleString([],{minimumFractionDigits:2,maximumFractionDigits:2}):fmt(v);
+const tick=p=>p<=0?0.01:Math.max(0.01,10**(Math.floor(Math.log10(p))-3));
+function myItems(){const m=new Set();for(const p of data.planets){const a=analyze(p);for(const e of a.ex)m.add(e.prod);for(const g of a.groups)m.add(g.name)}return m}
+function hubList(){return[['home',cfg.hub+' (yours)',prices.regionId,null,prices.systemId],...HUBS]}
+async function loadMHist(){if(!prices.regionId||mk.loading)return;if(mhist.r===prices.regionId&&Date.now()-mhist.at<6*36e5&&Object.keys(mhist.h).length>=80)return;
+mk.loading=1;const names=Object.keys(ITEMS),h={};let i=0;const cut=Date.now()-180*864e5;
+await Promise.all(Array.from({length:8},async()=>{while(i<names.length){const n=names[i++];try{const r=await esi(`/markets/${prices.regionId}/history/?type_id=${ITEMS[n].id}`);h[n]=r.filter(x=>Date.parse(x.date)>cut).map(x=>[x.date,x.average,x.highest,x.lowest,x.volume])}catch{}}}));
+mhist={at:Date.now(),r:prices.regionId,h};LS.set('pi.mhist',mhist);mk.loading=0;if(view==='market')renderMarket()}
+async function loadOrders(n){const k=n;if(mord[k]&&Date.now()-mord[k].at<10*6e4)return;const id=ITEMS[n].id,out={at:Date.now()};
+await Promise.all(hubList().map(async([key,nm,reg,st,sys])=>{if(!reg)return;try{const o=await esi(`/markets/${reg}/orders/?type_id=${id}&order_type=all`);
+const f=o.filter(x=>st?x.location_id===st:x.system_id===sys),sells=f.filter(x=>!x.is_buy_order).sort((a,b)=>a.price-b.price),buys=f.filter(x=>x.is_buy_order).sort((a,b)=>b.price-a.price);out[key]={sells,buys}}catch(e){out[key]={err:e.message,sells:[],buys:[]}}}));
+mord[k]=out;if(view==='market'&&mk.sel===n)renderMarket()}
+async function loadRHist(reg,n){const k=reg+':'+n;if(rhist[k])return;rhist[k]='…';try{const r=await esi(`/markets/${reg}/history/?type_id=${ITEMS[n].id}`);rhist[k]=r.map(x=>[x.date,x.average,x.highest,x.lowest,x.volume])}catch{rhist[k]=[]}if(view==='market'&&mk.sel===n)renderMarket()}
+function spark(h){if(!h||h.length<2)return'<svg class="spk"></svg>';const d=h.slice(-30),v=d.map(x=>x[1]),mn=Math.min(...v),mx=Math.max(...v),c=v.at(-1)>=v[0]?'var(--ok)':'var(--bad)';
+return`<svg class="spk" viewBox="0 0 60 18"><polyline fill="none" stroke="${c}" stroke-width="1.2" points="${v.map((x,i)=>(i/(v.length-1)*60).toFixed(1)+','+(16-(mx>mn?(x-mn)/(mx-mn):.5)*14).toFixed(1)).join(' ')}"/></svg>`}
+function npcBroker(cid){return Math.max(0,3-0.3*(data.skills?.[cid]?.[3446]??0))}
+function renderMarket(){const el=$('#v-market');if(!prices.regionId){el.innerHTML='<div class="card mute">Click Refresh from EVE first so the app knows your selling region.</div>';return}
+loadMHist();const mine=myItems(),q=mk.q.toLowerCase();
+if(!mk.sel)mk.sel=[...mine].find(n=>ITEMS[n]?.t>=2)||'Robotics';const n=mk.sel,it=ITEMS[n];
+if(!mk.who||!chars.some(c=>c.id===mk.who))mk.who=[...chars].sort((a,b)=>salesTax(a.id)+brokerFee(a.id)-salesTax(b.id)-brokerFee(b.id))[0]?.id||0;
+const qty=mk.qty||Math.max(1,Math.round((it.t===0?100000:it.t===1?20000:it.t===2?2400:it.t===3?400:20)));
+loadOrders(n);const O=mord[n],hubs=hubList();
+const list=Object.keys(ITEMS).filter(x=>(mk.tier<0||ITEMS[x].t===mk.tier)&&(!mk.mine||mine.has(x))&&(!q||x.toLowerCase().includes(q))).sort((a,b)=>ITEMS[a].t-ITEMS[b].t||a.localeCompare(b));
+const side=`<aside class="mside"><input id="mq" placeholder="Search PI materials…" value="${esc(mk.q)}">
+<div class="mtiers">${[-1,0,1,2,3,4].map(t=>`<button data-mt="${t}" class="${mk.tier===t?'on':''}">${t<0?'All':'P'+t}</button>`).join('')}<label class="tg sm"><input type="checkbox" id="mmine" ${mk.mine?'checked':''}><span></span>My PI</label></div>
+<div class="mhead"><span>Material (${list.length})</span><span>${esc(prices.regionName||'')} avg · 30d</span></div>
+<div class="mlist">${list.map(x=>{const h=mhist.h[x],last=h?.at(-1)?.[1],f=h?.length>7?h.at(-8)[1]:null,ch=last&&f?(last/f-1)*100:null;
+return`<div class="mi ${x===n?'on':''}" data-mi="${esc(x)}"><div><b>${esc(x)}</b> <span class="tier t${ITEMS[x].t}">P${ITEMS[x].t}</span>${mine.has(x)?' <span class="mine">●</span>':''}<small class="mute">${h?.length?'vol '+fmt(h.at(-1)[4]):mk.loading?'loading…':'no trades'}</small></div>${spark(h)}<div class="n"><b>${fmtP(last)}</b><small class="${ch>=0?'ok':'bad'}">${ch==null?'':(ch>=0?'+':'')+ch.toFixed(1)+'% 7d'}</small></div></div>`}).join('')}</div></aside>`;
+const who=mk.who,st=salesTax(who),hubFee=k=>k==='home'?brokerFee(who):npcBroker(who);
+const homeAvg=mhist.h[n]?.at(-1)?.[1]||0;
+const cards=hubs.map(([k,nm])=>{const o=O?.[k],real=o?.sells[0]?.price,est=!real&&k==='home'&&homeAvg>0,ask=real||(est?homeAvg:0),bid=o?.buys[0]?.price,w=bid?walk(o.buys,qty):null;return{k,nm,ask,bid,est,val:ask?ask*qty*(1-(st+hubFee(k))/100):0,inst:w?w.gross*(1-st/100):0,part:w&&w.filled<qty}});
+const base=cards[0].val||cards.find(c=>c.val)?.val||0,best=cards.reduce((b,c)=>c.val>(b?.val||0)?c:b,null);
+const top=`<div class="mtop"><span class="mute">Selling</span><label>Qty <input id="mqty" type="number" min="1" value="${qty}"></label><span class="mute">${fmt(qty*it.v)} m³</span>
+<label>Trading character <select id="mwho">${chars.map(c=>`<option value="${c.id}" ${c.id===who?'selected':''}>${esc(c.name)} · tax ${salesTax(c.id).toFixed(2)}%</option>`).join('')}</select></label>
+<span class="mute">Sales tax <b>${st.toFixed(2)}%</b> · broker+SCC at ${esc(cfg.hub)} <b>${brokerFee(who)}%</b> · NPC hubs ~<b>${npcBroker(who).toFixed(1)}%</b></span></div>
+<div class="hubs">${cards.map(c=>`<div class="hub ${mk.hub===c.k?'on':''}" data-hub="${c.k}"><div><b>${esc(c.nm)}</b>${best&&best.k===c.k&&c.val?' <span class="ok">Best</span>':''}</div>
+<div class="hv">${O?(c.ask?isk(c.val):'<span class="mute">no sellers</span>'):'<span class="mute">loading…</span>'}</div><small class="mute">${c.ask?(c.est?'est. from avg ':'listed at ')+fmtP(c.ask):''}${c.bid?'<br>instant '+isk(c.inst)+(c.part?' (part fills)':''):''}</small>
+${c.val&&base&&c.k!==cards[0].k?`<small class="${c.val>=base?'ok':'bad'}" style="float:right">${(c.val/base-1>=0?'+':'')+((c.val/base-1)*100).toFixed(1)}%</small>`:c.k==='home'?'<small class="mute" style="float:right">baseline</small>':''}</div>`).join('')}</div>`;
+const H=hubs.find(h=>h[0]===mk.hub)||hubs[0],reg=H[2];loadRHist(reg,n);const hist=Array.isArray(rhist[reg+':'+n])?rhist[reg+':'+n]:[];
+const o=O?.[H[0]]||{sells:[],buys:[]},noSell=H[0]==='home'&&O&&!o.sells.length,ask=o.sells[0]?.price||(noSell?homeAvg:0),bid=o.buys[0]?.price||0,h30=hist.filter(x=>Date.parse(x[0])>Date.now()-30*864e5);
+const avg30=h30.length?h30.reduce((s,x)=>s+x[1]*x[4],0)/Math.max(1,h30.reduce((s,x)=>s+x[4],0)):0,hi30=h30.length?Math.max(...h30.map(x=>x[2])):0;
+const bf=hubFee(H[0]),fee=(st+bf)/100,comp=ask?(noSell?ask:ask-tick(ask)):(O&&H[0]!=='home'?avg30:0);if(mk.target==null||mk.tgtFor!==n+H[0]){mk.target=null;if(comp>0){mk.target=+comp.toFixed(2);mk.tgtFor=n+H[0]}}
+const W=walk(o.buys,qty),instNet=W.gross*(1-st/100),compNet=qty*comp*(1-fee),tgt=mk.target||0,tgtNet=qty*tgt*(1-fee);
+const ahead=o.sells.filter(x=>x.price<=tgt),daysOk=h30.filter(x=>x[2]>=tgt).length;
+const how=`<div class="card how"><h3>How to sell ${fmt(qty)} at ${esc(H[1])}</h3><small class="mute">Net after ${st.toFixed(2)}% sales tax${' + '+bf.toFixed(2)+'% broker'} for limit orders</small>
+${noSell?`<div class="warn" style="font-size:13px;margin-top:8px">EVE hides sell orders in player structures, so list prices here use the region's latest average.</div>`:''}
+<div class="hw"><div><b>Instant</b> <small class="mute">sell to buy orders</small></div><div class="big">${W.gross?isk(instNet):'–'}</div><small class="mute">${W.gross?`avg ${fmtP(W.gross/Math.max(1,W.filled))}/u · ${W.orders} order${W.orders>1?'s':''}${W.filled<qty?' · only '+fmt(W.filled)+' fill':''} · slippage ${bid?((1-W.gross/W.filled/bid)*100).toFixed(2):0}% vs bid`:'no buy orders'}</small></div>
+<div class="hw"><div><b>Competitive</b> <small class="mute">${noSell?'at the latest average price':'list 1 tick under the lowest sell'}</small></div><div class="big">${comp?isk(compNet):'–'}</div><small class="mute">list @ ${fmtP(comp)}/u · <span class="${compNet>=instNet?'ok':'bad'}">${compNet>=instNet?'+':''}${isk(compNet-instNet)} vs instant</span></small></div>
+<div class="hw"><div><b>Target price</b> <small class="mute">if fully filled</small></div><div class="big">${tgt?isk(tgtNet):'–'}</div><small class="mute"><span class="${tgtNet>=instNet?'ok':'bad'}">${tgtNet>=instNet?'+':''}${isk(tgtNet-instNet)} vs instant</span></small>
+<label>Limit price <input id="mtgt" type="number" step="0.01" value="${tgt}"></label><div class="tbtn"><button data-tg="${ask}">Top ask</button><button data-tg="${avg30.toFixed(2)}">30D avg</button><button data-tg="${(ask*1.04).toFixed(2)}">+4%</button><button data-tg="${hi30}">30D high</button></div></div>
+<div class="hstats"><div><small>Ahead in book</small><b>${fmt(ahead.reduce((s,x)=>s+x.volume_remain,0))}</b><small>${ahead.length} orders</small></div><div><small>Days high ≥ target</small><b>${daysOk} / ${h30.length}</b><small>last 30 days</small></div><div><small>Spread</small><b>${ask&&bid?((ask/bid-1)*100).toFixed(2)+'%':'–'}</b><small>bid ${fmtP(bid)} · ask ${fmtP(ask)}</small></div></div>
+<small class="mute">Snapshot estimates; check live orders in EVE. NPC hub broker fee assumes no standings.</small></div>`;
+const hr=hist.filter(x=>mk.range>=9999||Date.parse(x[0])>Date.now()-mk.range*864e5),chart=hr.length>1?histChart(hr,tgt):`<div class="mute" style="padding:40px">${rhist[reg+':'+n]==='…'?'Loading history…':'No trade history in this region.'}</div>`;
+const mid=`<div class="card"><div class="mhd"><div><h3 style="margin:0">${esc(n)} <span class="tier t${it.t}">P${it.t}</span></h3><small class="mute">${it.v} m³ · ${esc(H[1])} region history · ${hr.length} days · target dashed</small></div>
+<div class="rng">${[[7,'7D'],[30,'1M'],[90,'3M'],[180,'6M'],[9999,'All']].map(([d,l])=>`<button data-rg="${d}" class="${mk.range===d?'on':''}">${l}</button>`).join('')}</div></div>${chart}
+<div class="scroll obook"><table><thead><tr><th class="n">Sell price</th><th class="n">Qty</th><th></th><th class="n">Buy price</th><th class="n">Qty</th></tr></thead><tbody>
+${Array.from({length:Math.min(8,Math.max(o.sells.length,o.buys.length))},(_,i)=>`<tr><td class="n bad">${o.sells[i]?fmtP(o.sells[i].price):''}</td><td class="n">${o.sells[i]?fmt(o.sells[i].volume_remain):''}</td><td></td><td class="n ok">${o.buys[i]?fmtP(o.buys[i].price):''}</td><td class="n">${o.buys[i]?fmt(o.buys[i].volume_remain):''}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">No orders at this hub.</td></tr>'}</tbody></table></div></div>`;
+const sc=el.querySelector('.mlist')?.scrollTop||0;
+el.innerHTML=`<div class="mkt">${side}<div>${top}<div class="mgrid">${mid}${how}</div></div></div>`;
+el.querySelector('.mlist').scrollTop=sc;
+const re=()=>renderMarket(),mq=$('#mq');mq.oninput=()=>{mk.q=mq.value;re();const x=$('#mq');x.focus();x.setSelectionRange(mk.q.length,mk.q.length)};
+el.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{mk.tier=+b.dataset.mt;re()});$('#mmine').onchange=e=>{mk.mine=e.target.checked;re()};
+el.querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>{mk.sel=b.dataset.mi;mk.qty=0;mk.target=null;re()});
+el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{mk.hub=b.dataset.hub;mk.target=null;re()});
+el.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{mk.range=+b.dataset.rg;re()});
+el.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{mk.target=+(+b.dataset.tg).toFixed(2);re()});
+$('#mqty').onchange=e=>{mk.qty=Math.max(1,+e.target.value||1);re()};$('#mwho').onchange=e=>{mk.who=+e.target.value;re()};$('#mtgt').onchange=e=>{mk.target=+e.target.value||0;re()}}
+function walk(buys,qty){let left=qty,gross=0,orders=0;for(const b of buys){if(left<=0)break;const f=Math.min(left,b.volume_remain);gross+=f*b.price;left-=f;orders++}return{gross,filled:qty-left,orders}}
+function histChart(h,tgt){const W=900,H=330,L=8,R=58,T=12,PH=210,VB=60,iw=W-L-R,x0=Date.parse(h[0][0]),x1=Date.parse(h.at(-1)[0])||x0+1,X=t=>(L+(t-x0)/Math.max(1,x1-x0)*iw).toFixed(1);
+let lo=Math.min(...h.map(x=>x[3])),hi=Math.max(...h.map(x=>x[2]),tgt||0);const pad=(hi-lo)*.06||hi*.05;lo=Math.max(0,lo-pad);hi+=pad;const Y=v=>(T+PH-(v-lo)/(hi-lo)*PH).toFixed(1),vm=Math.max(...h.map(x=>x[4]),1),VY=T+PH+28;
+let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${W-R+6}" y="${+Y(v)+4}">${axN(v)}</text>`}
+const band=h.map(x=>X(Date.parse(x[0]))+','+Y(x[2])).join(' ')+' '+[...h].reverse().map(x=>X(Date.parse(x[0]))+','+Y(x[3])).join(' ');
+g+=`<polygon points="${band}" fill="#4fb3c8" fill-opacity=".12"/><polyline fill="none" stroke="#4fb3c8" stroke-width=".8" stroke-opacity=".6" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[2])).join(' ')}"/><polyline fill="none" stroke="#5fb878" stroke-width=".8" stroke-dasharray="3 2" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[3])).join(' ')}"/>
+<polyline fill="none" stroke="#dde4ea" stroke-width="1.6" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[1])).join(' ')}"/>`;
+const bw=Math.max(1,iw/h.length*.7);g+=h.map(x=>`<rect x="${+X(Date.parse(x[0]))-bw/2}" y="${VY+VB-x[4]/vm*VB}" width="${bw}" height="${x[4]/vm*VB}" fill="#4fb3c8" fill-opacity=".35"/>`).join('')+`<text x="${W-R+6}" y="${VY+8}">${axN(vm)}</text><text x="${W-R+6}" y="${VY+VB}">0</text>`;
+if(tgt>lo&&tgt<hi)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(tgt)}" y2="${Y(tgt)}" stroke="#fff" stroke-dasharray="5 4" stroke-width="1"/><text x="${L+4}" y="${+Y(tgt)-5}" style="fill:#fff">Target ${fmtP(tgt)}</text>`;
+const span=x1-x0,S=span>200*864e5?30*864e5:span>60*864e5?14*864e5:span>20*864e5?7*864e5:864e5;for(let t=x0;t<=x1;t+=S)g+=`<text x="${X(t)}" y="${H-4}" text-anchor="middle">${new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})}</text>`;
+return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg><div class="lg2"><span><i style="background:#dde4ea"></i>Daily average</span><span><i style="background:#4fb3c8"></i>Daily high</span><span><i style="background:#5fb878"></i>Daily low</span><span><i style="background:#4fb3c8;height:8px;opacity:.4"></i>Volume</span></div>`}
+
+/* ---------- PI tree ---------- */
+let tr={pin:null,hover:null,cov:false,q:''};
+const TCOLS=[['Planets'],['P0','Raw resources'],['P1','Basic'],['P2','Refined'],['P3','Specialized'],['P4','Advanced']];
+function treeData(){const cols=[TYPES.map(t=>'@'+t)];for(let t=0;t<=4;t++)cols.push(Object.keys(ITEMS).filter(n=>ITEMS[n].t===t).sort());
+const inputs={},users={};const add=(a,b)=>{(inputs[b]=inputs[b]||[]).push(a);(users[a]=users[a]||[]).push(b)};
+for(const[n,pl]of Object.entries(P0PLANETS))for(const t of pl.split(', '))add('@'+t.toLowerCase(),n);
+for(const[n,o]of Object.entries(ITEMS))for(const[i]of o.in||[])add(i,n);return{cols,inputs,users}}
+function renderTree(){const el=$('#v-tree'),D=treeData(),W=1500,cw=W/6,nh=22,gap=8,maxN=Math.max(...D.cols.map(c=>c.length)),Hh=maxN*(nh+gap)+20,pos={};
+D.cols.forEach((c,ci)=>{const step=(Hh-20)/c.length;c.forEach((n,i)=>pos[n]={x:ci*cw+10,y:10+i*step+(step-nh)/2,w:cw-30})});
+const mine=tr.cov?myItems():new Set();if(tr.cov)for(const p of data.planets)mine.add('@'+p.type);
+let nodes='';D.cols.forEach(c=>c.forEach(n=>{const P=pos[n],lab=n[0]==='@'?ttl(n.slice(1)):n;nodes+=`<g class="tn${mine.has(n)?' mine':''}" data-tn="${esc(n)}"><rect x="${P.x}" y="${P.y}" width="${P.w}" height="${nh}" rx="4"/><text x="${P.x+8}" y="${P.y+15}">${esc(lab)}</text></g>`}));
+const head=TCOLS.map((c,i)=>`<div style="left:${i/6*100}%">${c[1]?`<span class="tier t${i-1}">${c[0]}</span> ${c[1]}`:c[0]} <span class="mute">${D.cols[i].length}</span></div>`).join('');
+el.innerHTML=`<div class="tbar"><input id="tq" placeholder="Find a planet type or commodity…" value="${esc(tr.q)}"><button class="btn" id="tclr">Clear</button>
+<span class="lgx"><i class="up"></i>Required inputs</span><span class="lgx"><i class="dn"></i>Used to make</span><span class="mute">Hover to trace · click to pin</span>
+<label class="tg"><input type="checkbox" id="tcov" ${tr.cov?'checked':''}><span></span>Colony coverage</label><span class="mute" id="tinfo"></span></div>
+<div class="tcols">${head}</div><div class="card tbox"><svg class="tree" viewBox="0 0 ${W} ${Hh}"><g id="tedges"></g>${nodes}</svg></div>`;
+const svg=el.querySelector('svg.tree'),draw=()=>{const f=tr.hover||tr.pin;el.querySelectorAll('.tn').forEach(g=>g.classList.remove('hl','up','dn','pin'));if(!f){$('#tedges').innerHTML='';$('#tinfo').textContent='';return}
+const up=new Set(),dn=new Set(),eU=[],eD=[];const goU=n=>{for(const i of D.inputs[n]||[]){eU.push([i,n]);if(!up.has(i)){up.add(i);goU(i)}}},goD=n=>{for(const u of D.users[n]||[]){eD.push([n,u]);if(!dn.has(u)){dn.add(u);goD(u)}}};
+goU(f);goD(f);const path=([a,b])=>{const A=pos[a],B=pos[b];if(!A||!B)return'';const x1=A.x+A.w,y1=A.y+nh/2,x2=B.x,y2=B.y+nh/2,m=(x1+x2)/2;return`M${x1},${y1}C${m},${y1} ${m},${y2} ${x2},${y2}`};
+$('#tedges').innerHTML=eU.map(e=>`<path class="eu" d="${path(e)}"/>`).join('')+eD.map(e=>`<path class="ed" d="${path(e)}"/>`).join('');
+el.querySelectorAll('.tn').forEach(g=>{const n=g.dataset.tn;if(n===f)g.classList.add('hl','pin');else if(up.has(n))g.classList.add('hl','up');else if(dn.has(n))g.classList.add('hl','dn')});
+const r=ITEMS[f];$('#tinfo').textContent=f[0]==='@'?ttl(f.slice(1))+' planets: '+[...up,...dn].filter(x=>ITEMS[x]?.t===0).length+' raw resources':r?.in?r.in.map(([i,q])=>q+'× '+i).join(' + ')+' → '+r.o+'× '+f:r?'Extracted on: '+P0PLANETS[f]:''};
+svg.onmouseover=e=>{const g=e.target.closest('.tn');if(g&&tr.hover!==g.dataset.tn){tr.hover=g.dataset.tn;draw()}};svg.onmouseleave=()=>{tr.hover=null;draw()};
+svg.onclick=e=>{const g=e.target.closest('.tn');tr.pin=g&&tr.pin!==g.dataset.tn?g.dataset.tn:null;tr.hover=null;draw()};
+$('#tclr').onclick=()=>{tr.pin=null;tr.q='';renderTree()};$('#tcov').onchange=e=>{tr.cov=e.target.checked;renderTree()};
+const tq=$('#tq');tq.oninput=()=>{tr.q=tq.value;const v=tr.q.toLowerCase();const hit=v&&D.cols.flat().find(n=>(n[0]==='@'?n.slice(1):n.toLowerCase()).startsWith(v))||(v&&D.cols.flat().find(n=>n.toLowerCase().includes(v)));tr.pin=hit||null;draw()};draw()}
+
 /* ---------- wiring ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-$('#refresh').onclick=refreshAll;
+$('#refresh').onclick=()=>refreshAll();
 $('#save').onclick=()=>{for(const k of Object.keys(DEF)){const e=$('#'+k);if(e)cfg[k]=typeof DEF[k]==='number'?+e.value:e.value.trim()}LS.set('pi.cfg',cfg);msg('Settings saved.');render()};
 $('#reprice').onclick=async()=>{busy(true);await loadPrices();busy(false);render()};
 setInterval(()=>{if(cfg.auto&&chars.length&&!refreshing&&(!data.at||Date.now()-Date.parse(data.at)>30*6e4))refreshAll();else if(view==='overview'||view==='chars')render()},60000);
