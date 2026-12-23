@@ -21,18 +21,18 @@ jobs:
       - name: Test the container before publishing
         run: |
           mkdir -p /tmp/cfg
-          docker run -d --name t -p 47443:443 -v /tmp/cfg:/config pi:test
-          for i in $(seq 20); do docker exec t wget -qO- http://127.0.0.1/health && break; sleep 1; done
+          docker run -d --name pit -p 47443:443 -v /tmp/cfg:/config pi:test
+          for i in $(seq 20); do docker exec pit wget -qO- http://127.0.0.1/health && break; sleep 1; done
           curl -skf https://localhost:47443/ | grep -q "PI Manager"
           curl -skf https://localhost:47443/core.js | grep -q PICore
           curl -skf https://localhost:47443/api/state | grep -q '"chars":\[\]'
           curl -skf -H 'X-PI: 1' -d '{"days":17}' https://localhost:47443/api/cfg
           test "$(curl -sk -o /dev/null -w '%{http_code}' -d '{}' https://localhost:47443/api/cfg)" = 403
-          time docker stop t && docker start t && sleep 4
+          time docker stop pit && docker start pit && sleep 4
           curl -skf https://localhost:47443/api/state | grep -q '"days":17'
-          docker exec t pkill -f server.js; sleep 4
-          test "$(docker inspect -f '{{.State.Running}}' t)" = false
-          docker logs t
+          docker exec pit pkill -f server.js; sleep 4
+          test "$(docker inspect -f '{{.State.Running}}' pit)" = false
+          docker logs pit
       - uses: docker/build-push-action@v6
         with:
           context: .
