@@ -25,6 +25,7 @@ jobs:
           for i in $(seq 20); do docker exec pit wget -qO- http://127.0.0.1/health && break; sleep 1; done
           curl -skf https://localhost:47443/ | grep -q "PI Manager"
           curl -skf https://localhost:47443/core.js | grep -q PICore
+          curl -skfI https://localhost:47443/fonts/sora.woff2 | grep -qi "font/woff2"
           curl -skf https://localhost:47443/api/state | grep -q '"chars":\[\]'
           curl -skf -H 'X-PI: 1' -d '{"days":17}' https://localhost:47443/api/cfg
           test "$(curl -sk -o /dev/null -w '%{http_code}' -d '{}' https://localhost:47443/api/cfg)" = 403

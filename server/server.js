@@ -171,7 +171,15 @@ for(const o of orders){const b=book&&book.id===o.loc?book.o[o.type]:null;if(b&&!
 return{tx:sql('SELECT * FROM tx WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY),orders,daily:sql('SELECT * FROM daily ORDER BY day').all()}}
 function wipe(id,what){if(what!=='orders'){sql('DELETE FROM tx WHERE char=?').run(id);sql('DELETE FROM kv WHERE k=?').run('walletTo'+id)}if(what!=='wallet')sql('DELETE FROM orders WHERE char=?').run(id)}
 const bad=(m,s=400)=>{const e=new Error(m);e.http=s;throw e};
+/* one solar system's planets; never changes, so it is kept for good once complete */
+const PT={2016:'barren',11:'temperate',2014:'oceanic',2015:'lava',13:'gas',12:'ice',2017:'storm',2063:'plasma'},AU=149597870700;
+async function system(name){name=String(name||'').trim().slice(0,60);if(!name)bad('Enter a system name');const key='system:'+name.toLowerCase(),hit=kv.get(key,null);if(hit)return hit;
+const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([name])}),f=ids.systems?.[0];if(!f)bad('No system called "'+name+'". Type the full name.',404);
+const s=await esi(`/universe/systems/${f.id}/`),planets=await Promise.all((s.planets||[]).map(async({planet_id:id})=>{const p=await esi(`/universe/planets/${id}/`),q=p.position;return{id,name:p.name,type:PT[p.type_id]||'other',au:Math.hypot(q.x,q.y,q.z)/AU,radius:await radius(id)}}));
+let region='';try{const c=await esi(`/universe/constellations/${s.constellation_id}/`);region=(await esi(`/universe/regions/${c.region_id}/`)).name}catch{}
+planets.sort((a,b)=>a.au-b.au);const o={id:f.id,name:s.name,sec:s.security_status,region,planets};if(planets.every(p=>p.radius))kv.set(key,o);return o}
 const R={
+'GET /api/system':u=>system(u.searchParams.get('name')),
 'GET /api/health':()=>{sql('SELECT 1').get();return{ok:true}},
 'GET /api/status':status,'GET /api/state':state,'GET /api/sales':sales,
 'GET /api/book':u=>{const t=+u.searchParams.get('type'),b=book?.o[t];return{at:book?.at||null,has:!!book,sells:b?.s||[],buys:b?.b||[],hist:sql('SELECT at,sell,buy FROM sprice WHERE type=? ORDER BY at').all(t)}},

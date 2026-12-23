@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PI Manager</title>
 <style>
-:root{color-scheme:dark;--bg:#101317;--panel:#171c22;--line:#262e37;--ink:#dde4ea;--mute:#8c98a4;--acc:#4fb3c8;--ok:#5fb878;--warn:#e0a43c;--bad:#e5534b}
+:root{color-scheme:dark;--bg:#03070d;--panel:linear-gradient(180deg,rgba(24,42,60,.78),rgba(10,20,32,.78));--solid:#0e1a27;--line:rgba(130,190,230,.17);--ink:#e9f3fb;--mute:#8ba3b8;--acc:#6ecdff;--ok:#74e6b4;--warn:#ffc56b;--bad:#ff8a8a;--btn:linear-gradient(180deg,#9be0ff,#4fb4ee);--on:#04202f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
-header{position:sticky;top:0;z-index:5;background:#0c0f12;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header{position:sticky;top:0;z-index:5;background:rgba(3,8,14,.62);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 header h1{font-size:18px;margin:0 12px 0 0;letter-spacing:.3px}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button,.btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;min-height:40px}
@@ -31,10 +31,10 @@ th{color:var(--mute);font-weight:500}td.n,th.n{text-align:right;font-variant-num
 .pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;border:1px solid currentColor}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--acc)}
 label{display:block;margin:8px 0 2px;color:var(--mute);font-size:13px}
-input,select{width:100%;max-width:420px;background:#0c0f12;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;font-size:16px}
+input,select{width:100%;max-width:420px;background:rgba(3,8,14,.62);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;font-size:16px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 18px}
 #msg{margin:8px 0}#msg div{padding:8px 12px;border-radius:6px;margin:4px 0;background:#1c2a20}#msg div.e{background:#3a1d1b}
-code{background:#0c0f12;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+code{background:rgba(3,8,14,.62);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 ol li,ul li{margin:4px 0}
 .charrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .charrow img{width:48px;height:48px;border-radius:6px}
@@ -42,7 +42,7 @@ ol li,ul li{margin:4px 0}
 .side{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;align-self:start;position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
 .side input{margin-bottom:6px}.sc,.sp{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;gap:6px;align-items:center}
 .sc{font-weight:600;margin-top:6px}.sc img{width:22px;height:22px;border-radius:4px}.sp{padding-left:18px;font-size:14px}
-.sc:hover,.sp:hover{background:#1f262e}.sc.on,.sp.on{background:#1c3340;color:var(--acc)}
+.sc:hover,.sp:hover{background:rgba(110,205,255,.08)}.sc.on,.sp.on{background:rgba(110,205,255,.15);color:var(--acc)}
 .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .subs,.daybar{display:flex;gap:4px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .subs button,.daybar button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
@@ -52,7 +52,7 @@ ol li,ul li{margin:4px 0}
 .mrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:8px;align-items:center;font-size:13px;margin:4px 0}
 .mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow .bar{height:10px}
 .types{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:8px}.types div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
-.chip{display:inline-block;background:#0c0f12;border:1px solid var(--line);border-radius:12px;padding:1px 8px;margin:2px;font-size:12px;white-space:nowrap}
+.chip{display:inline-block;background:rgba(3,8,14,.62);border:1px solid var(--line);border-radius:12px;padding:1px 8px;margin:2px;font-size:12px;white-space:nowrap}
 .det td{white-space:normal;vertical-align:top}
 @media(max-width:800px){.pl{grid-template-columns:1fr}.side{position:static;max-height:none}}
 .cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px}.cbar #cq{flex:0 1 300px}
@@ -63,7 +63,7 @@ ol li,ul li{margin:4px 0}
 .cc{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column}
 .cch{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}.cch img{width:64px;height:64px;border-radius:6px}.cch b{font-size:17px}.cch .mute{font-size:13px}
 .compact .cch img{width:40px;height:40px}.ccs{padding:10px 12px 4px}.ccs.trade{padding-top:4px;border-top:1px dashed var(--line);margin:0 12px;padding-left:0;padding-right:0}
-.sk{display:flex;justify-content:space-between;align-items:center;padding:2px 0}.sq{display:inline-flex;gap:4px}.sq i{width:14px;height:14px;border-radius:3px;background:#0b0e12;border:1px solid var(--line)}.sq i.on{background:var(--acc);border-color:var(--acc)}
+.sk{display:flex;justify-content:space-between;align-items:center;padding:2px 0}.sq{display:inline-flex;gap:4px}.sq i{width:14px;height:14px;border-radius:3px;background:rgba(3,8,14,.8);border:1px solid var(--line)}.sq i.on{background:var(--acc);border-color:var(--acc)}
 .ccm{display:flex;justify-content:space-between;padding:8px 12px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}.ccm b{color:var(--ink)}.ccm b.warn{color:var(--warn)}
 .ccf{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);margin-top:auto;font-size:13px}
 .dot.run{background:var(--acc)}.dot.idle{background:#5b8bd6}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
@@ -74,9 +74,9 @@ ol li,ul li{margin:4px 0}
 .lg{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mute)}.lg i{display:inline-block;margin-right:5px;vertical-align:middle}.lg .sw{width:10px;height:10px;border-radius:2px;background:var(--mute)}.lg .ln{width:16px;height:2px;background:#cfe8f0}
 .yp{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-bottom:14px}.ypc{margin:0;padding:0;overflow:hidden}
 .yph{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:16px}.btn.sm{padding:4px 10px;font-size:13px}
-.ypc table{width:100%}.ypc thead th{background:#1f2730;color:var(--ink)}.ypc td,.ypc th{padding:6px 10px}.ypc td div{line-height:1.35}.ypc a{color:var(--acc);text-decoration:none}.ypc a:hover{text-decoration:underline}
+.ypc table{width:100%}.ypc thead th{background:transparent;color:var(--ink)}.ypc td,.ypc th{padding:6px 10px}.ypc td div{line-height:1.35}.ypc a{color:var(--acc);text-decoration:none}.ypc a:hover{text-decoration:underline}
 .srt{cursor:pointer;user-select:none}.srt:hover{color:var(--acc)}
-.chipt{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:4px 10px;cursor:pointer;font-size:13px}.chipt input{display:none}.chipt.on{border-color:var(--acc);background:#16303a}
+.chipt{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:4px 10px;cursor:pointer;font-size:13px}.chipt input{display:none}.chipt.on{border-color:var(--acc);background:rgba(110,205,255,.15)}
 .tier{font-size:12px;padding:1px 6px;border-radius:4px;background:#22303a}.tier.t0{color:#9fd0ff}.tier.t1{color:#8fd16a}.tier.t2{color:#e6c86f}.tier.t3{color:#e69a5f}.tier.t4{color:#c77fe0}
 .card.warn{border-color:var(--warn);color:var(--warn)}
 .shipbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 10px;font-size:14px}.shipbar select{width:auto}.shipbar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}.shipbar input[type=checkbox]{width:auto;margin:0}
@@ -87,9 +87,9 @@ ol li,ul li{margin:4px 0}
 .lg2{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12px;color:var(--mute);margin:4px 0 8px}.lg2 i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle}
 .cdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}tr.tot td{font-weight:600;border-top:1px solid var(--line)}
 .mkt{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px}.mside{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;position:sticky;top:10px;max-height:calc(100vh - 90px);display:flex;flex-direction:column}
-.mtiers{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:8px 0}.mtiers button,.rng button,.tbtn button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:3px 8px;cursor:pointer;font-size:13px}.mtiers button.on,.rng button.on{background:var(--acc);color:#04161b;border-color:var(--acc)}
+.mtiers{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin:8px 0}.mtiers button,.rng button,.tbtn button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:3px 8px;cursor:pointer;font-size:13px}.mtiers button.on,.rng button.on{background:var(--acc);color:#04202f;border-color:var(--acc)}
 .tg.sm{font-size:13px;margin-left:auto}.mhead{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);text-transform:uppercase;padding:4px 2px;border-bottom:1px solid var(--line)}
-.mlist{overflow:auto;flex:1}.mi{display:grid;grid-template-columns:minmax(0,1fr) 60px 92px;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.mi:hover{background:#1c232b}.mi.on{background:#16303a}
+.mlist{overflow:auto;flex:1}.mi{display:grid;grid-template-columns:minmax(0,1fr) 60px 92px;gap:6px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.mi:hover{background:rgba(110,205,255,.08)}.mi.on{background:rgba(110,205,255,.15)}
 .hub{position:relative}.hub small[style]{position:absolute;right:10px;top:10px;float:none!important}.mi b{font-weight:600}.mi small{display:block;font-size:11px}.mi .n{text-align:right}.mine{color:var(--acc);font-size:10px}.spk{width:60px;height:18px}
 .mtop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px;font-size:14px}.mtop label{display:inline-flex;gap:6px;align-items:center}.mtop input{width:110px}.mtop select{width:auto}
 .hubs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}.hub{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}.hub.on{border-color:var(--acc);box-shadow:inset 0 2px 0 var(--acc)}.hv{font-size:20px;font-weight:600}
@@ -99,22 +99,67 @@ ol li,ul li{margin:4px 0}
 @media(max-width:1300px){.mgrid{grid-template-columns:1fr}}@media(max-width:900px){.mkt{grid-template-columns:1fr}.mside{position:static;max-height:420px}}
 .tbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}.tbar #tq{max-width:320px}.lgx{display:inline-flex;align-items:center;gap:6px;font-size:13px}.lgx i{width:20px;height:2px;display:inline-block}.lgx .up{background:#7fb3ff}.lgx .dn{background:#6fe0b8}
 .tcols{position:relative;height:28px;font-weight:600;font-size:14px}.tcols div{position:absolute;top:0}.tbox{padding:6px;overflow:auto}.tree{width:100%;min-width:1100px;height:auto;display:block}
-.tn rect{fill:#141a20;stroke:var(--line)}.tn text{fill:var(--mute);font-size:12px;pointer-events:none}.tn{cursor:pointer}.tn:hover rect{stroke:var(--acc)}
+.tn rect{fill:#0e1a27;stroke:var(--line)}.tn text{fill:var(--mute);font-size:12px;pointer-events:none}.tn{cursor:pointer}.tn:hover rect{stroke:var(--acc)}
 .tn.mine rect{stroke:var(--warn);stroke-width:1.5}.tn.mine text{fill:var(--ink)}.tn.hl rect{fill:#12302e;stroke:#6fe0b8}.tn.up rect{fill:#13243a;stroke:#7fb3ff}.tn.hl text{fill:#fff;font-weight:600}.tn.pin rect{fill:#1a3a4a;stroke:#fff;stroke-width:1.5}
 .tree path{fill:none;stroke-width:1.6}.tree .eu{stroke:#7fb3ff;opacity:.8}.tree .ed{stroke:#6fe0b8;opacity:.7}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:560px;width:calc(100% - 32px)}dialog::backdrop{background:#000a}
 .sco{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;color:var(--ink)}.sco input{width:auto;margin:4px 0 0}.sco small{display:block}fieldset{border:1px solid var(--line);border-radius:8px;margin:12px 0}legend{color:var(--acc);padding:0 6px}
 .dact{display:flex;justify-content:flex-end;gap:10px}.dot.warnd{background:var(--warn)}.hookrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.hookrow input{flex:1 1 260px}
-.dtb{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.dtb select{width:auto}.dtb #dq{max-width:300px}.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{background:var(--panel);color:var(--ink);border:0;border-right:1px solid var(--line);padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}.seg button:last-child{border-right:0}.seg button.on{background:var(--acc);color:#04161b;font-weight:600}
-.dgw{overflow-x:auto}.dg{border:1px solid var(--line);border-radius:8px;min-width:1420px}.dr{display:grid;grid-template-columns:250px 400px minmax(260px,1.3fr) minmax(170px,.8fr) 170px 190px;gap:14px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line)}.dr:last-child{border-bottom:0}.dh{color:var(--mute);font-size:13px;padding:8px 12px}.dc{background:var(--panel)}.dr:not(.dh):not(.dc):hover{background:#141a20}
+.dtb{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.dtb select{width:auto}.dtb #dq{max-width:300px}.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{background:var(--panel);color:var(--ink);border:0;border-right:1px solid var(--line);padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}.seg button:last-child{border-right:0}.seg button.on{background:var(--acc);color:#04202f;font-weight:600}
+.dgw{overflow-x:auto}.dg{border:1px solid var(--line);border-radius:8px;min-width:1420px}.dr{display:grid;grid-template-columns:250px 400px minmax(260px,1.3fr) minmax(170px,.8fr) 170px 190px;gap:14px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line)}.dr:last-child{border-bottom:0}.dh{color:var(--mute);font-size:13px;padding:8px 12px}.dc{background:var(--panel)}.dr:not(.dh):not(.dc):hover{background:rgba(110,205,255,.05)}
 .dn,.cell,.si,.sb{background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}.dn{display:flex;align-items:center;gap:8px;min-width:0}.dn img{border-radius:5px;flex:none}.dr:not(.dc) .dn{padding-left:6px}.dc .dn b{color:var(--acc);font-size:16px}.dn .dot{margin-left:auto}.dn .cv{margin-left:auto;color:var(--mute)}
 .st{display:grid;grid-template-columns:repeat(8,1fr)}.si{display:inline-flex;align-items:center;gap:5px;font-size:14px;padding:5px 3px;border-radius:5px;cursor:help}.si.z{opacity:.4}.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}.ic .f{fill:currentColor}
-.cell{display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:help;padding:3px;border-radius:6px}button.si:hover,.cell:hover,.sb:hover,[data-pop]:focus-visible{background:#1f2a33}.ii{vertical-align:middle;border-radius:3px;flex:none}
+.cell{display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:help;padding:3px;border-radius:6px}button.si:hover,.cell:hover,.sb:hover,[data-pop]:focus-visible{background:rgba(110,205,255,.1)}.ii{vertical-align:middle;border-radius:3px;flex:none}
 .ch{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:3px 8px 3px 5px;font-size:13px;white-space:nowrap}.ch.dim{opacity:.55;border-style:dashed}.rd{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 .ch.t0,.rd.t0{border-color:#5a86b0}.ch.t1,.rd.t1{border-color:#5f9148}.ch.t2,.rd.t2{border-color:#a8914c}.ch.t3,.rd.t3{border-color:#a86d3f}.ch.t4,.rd.t4{border-color:#8d58a2}
-.sbs{display:flex;gap:10px}.sb{display:inline-flex;gap:5px;align-items:center;cursor:help;padding:3px 5px;border-radius:5px}.vb{width:6px;height:24px;background:#222a32;border-radius:2px;display:inline-flex;align-items:flex-end}.vb i{width:100%;background:var(--acc);border-radius:2px}
+.sbs{display:flex;gap:10px}.sb{display:inline-flex;gap:5px;align-items:center;cursor:help;padding:3px 5px;border-radius:5px}.vb{width:6px;height:24px;background:#23374a;border-radius:2px;display:inline-flex;align-items:flex-end}.vb i{width:100%;background:var(--acc);border-radius:2px}
 #pop{display:none;position:fixed;z-index:50;pointer-events:none;background:#12181f;border:1px solid #35414d;border-radius:8px;padding:12px 14px;box-shadow:0 10px 30px #000b;max-width:min(900px,calc(100vw - 16px));font-size:13px}#pop h4{margin:0 0 8px;color:var(--acc);font-size:14px}#pop table+h4,#pop h4:not(:first-child){margin-top:12px}#pop p{margin:0 0 8px;color:var(--mute)}#pop small{display:block;color:var(--mute);margin-top:6px}#pop td,#pop th{padding:5px 10px;white-space:nowrap}#pop td.qv b,#pop td.qv small{display:block;margin:0}#pop .in{display:inline-flex;gap:6px;align-items:center}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin-bottom:10px}.kv span{color:var(--mute)}
+
+/* ---------- Deep space look ---------- */
+@font-face{font-family:Sora;src:url(fonts/sora.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:Sora;src:url(fonts/sora-ext.woff2) format("woff2");font-weight:100 800;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
+body{font:14px/1.5 Sora,system-ui,sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(60vw 55vh at 78% 6%,rgba(30,120,140,.42),transparent 70%),radial-gradient(55vw 60vh at 10% 92%,rgba(22,96,92,.4),transparent 70%),radial-gradient(50vw 42vh at 58% 104%,rgba(140,48,60,.26),transparent 70%),var(--bg)}
+header{background:rgba(4,10,18,.94);padding:8px 24px;gap:8px 20px}header h1{font-size:17px;font-weight:700;letter-spacing:0;margin:0 6px 0 0}
+nav{gap:2px}nav button{background:none;border:0;color:#a9bccd;border-radius:9px;padding:10px 13px}nav button:hover{color:#fff;background:rgba(110,205,255,.07)}nav button.on{background:rgba(110,205,255,.16);color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
+.btn{border-radius:10px}.btn:hover:not(:disabled){border-color:var(--acc)}.btn.pri{background:var(--btn);border-color:#9adfff;color:var(--on);box-shadow:0 0 20px rgba(90,190,250,.32)}
+.card,.kpis,.side,.cc,.mside,.hub,.dg{border-radius:14px;box-shadow:inset 0 1px 0 rgba(200,235,255,.1),0 16px 36px rgba(0,0,0,.36)}.card{padding:16px 20px;margin:14px 0}.card>h3:first-child,.mix>h3{margin-top:0}
+h2{font-size:22px;font-weight:600}h3{font-size:16px;font-weight:600}
+.kpis{background:var(--panel);border:1px solid var(--line);padding:18px 24px;gap:16px 34px}.kpi{background:none;border:0;padding:0;border-radius:0}.kpi b{font-size:27px;font-weight:600;line-height:1.25}.kpi b.bad{text-shadow:0 0 18px rgba(255,110,110,.5)}.kpi .pb{height:8px;border-radius:4px;background:rgba(130,190,230,.16);margin-top:7px}.kpi .pb i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#35b8a0,#86f0c2);box-shadow:0 0 14px rgba(110,230,180,.55)}
+table{font-size:13.5px}th,td{padding:8px}th,td{border-bottom-color:rgba(130,190,230,.1)}tbody tr:last-child>td{border-bottom:0}th{font-size:12px}
+.bar{height:7px;border-radius:4px;background:rgba(130,190,230,.16)}.bar i{border-radius:4px;background:linear-gradient(90deg,#4fb4ee,#9be0ff)}
+input,select{border-radius:9px;font-size:14px;padding:9px 11px;min-height:40px}input[type=checkbox],input[type=radio],input[type=range]{min-height:0;accent-color:var(--acc)}option{background:var(--solid)}
+:focus-visible{outline:2px solid #9be0ff;outline-offset:2px}
+.subs,.seg,.rng,.mtiers{gap:2px}.subs,.seg,.rng{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:rgba(6,14,24,.7);padding:3px;overflow:visible}
+.subs button,.seg button,.rng button{background:none;border:0;border-radius:7px;color:#b8cad9;padding:8px 13px;min-height:36px;font:500 13px Sora,sans-serif;cursor:pointer}.subs button:hover,.seg button:hover,.rng button:hover{color:#fff}
+.subs button.on,.seg button.on,.rng button.on,.mtiers button.on{background:var(--btn);color:var(--on);font-weight:600}.mtiers button{border-radius:7px;padding:5px 9px}
+.tg span{background:#23374a}.tg input:checked+span{background:var(--btn)}
+.sq i.on{background:var(--btn);border-color:#9adfff;box-shadow:0 0 7px rgba(110,205,255,.35)}
+.ypc{padding:4px 6px 4px}.yph{padding:10px 12px 6px}.yph b{font-weight:600}.ypc thead th{color:var(--mute)}.ypc a{color:var(--ink);font-weight:600}.ypc a .glb{margin-right:9px;vertical-align:middle}.ypc a:hover{color:var(--acc)}.ypc td{padding:7px 10px}
+.hub.on{box-shadow:inset 0 2px 0 var(--acc),0 0 26px rgba(80,180,240,.2)}.how .hw{border-radius:11px;background:rgba(6,14,24,.5)}
+.dg{border-radius:14px;overflow:clip}.dr{padding:7px 16px;border-bottom-color:rgba(130,190,230,.1)}.dc{background:rgba(80,160,210,.1)}.dc .dn b{color:#9be0ff;font-weight:600}.dr .dn b{font-weight:600}.dn small{font-size:12px}.ch{border-radius:8px;background:rgba(6,14,24,.6);padding:4px 9px 4px 6px}.vb{border-radius:3px}
+#pop,dialog{background:linear-gradient(180deg,#14293b,#0b1826);border:1px solid var(--acc);border-radius:14px;box-shadow:0 0 40px rgba(80,180,240,.28),0 20px 50px rgba(0,0,0,.6)}#pop{padding:14px 18px}#pop h4{color:#9be0ff;font-size:15px;font-weight:600}dialog{border-color:var(--line)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:2px 0 12px}.two div{display:flex;justify-content:space-between}.two .bar{display:block;margin:6px 0 4px}
+.tn rect{rx:6}.tn.mine rect{filter:none}.pchart text{font-size:11px}.tier{background:rgba(130,190,230,.12)}
+#msg div{background:#0f3a30;border:1px solid #2b7a62;border-radius:10px}#msg div.e{background:#43191c;border-color:#8a3a3f}
+a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
+/* globes */
+.glb{--s:40px;--c:var(--ok);--f:0%;width:var(--s);height:var(--s);border-radius:50%;display:inline-grid;place-items:center;flex:none;background:conic-gradient(var(--c) 0 var(--f),#23374a 0)}
+.glb i{width:80%;height:80%;border-radius:50%;box-shadow:0 0 0 calc(var(--s)*.05) #0c1826,inset calc(var(--s)*-.18) calc(var(--s)*-.13) calc(var(--s)*.26) rgba(2,4,14,.72),inset calc(var(--s)*.04) calc(var(--s)*.04) calc(var(--s)*.1) rgba(255,255,255,.3)}
+.glb.off i{filter:saturate(.4) brightness(.7)}.glb.big i{width:92%;height:92%}.glb.big{box-shadow:0 0 60px rgba(110,170,240,.32)}
+.p-barren{background:radial-gradient(circle at 60% 66%,#6e4327 0 9%,transparent 10%),radial-gradient(circle at 34% 58%,#7d4f2f 0 7%,transparent 8%),radial-gradient(circle at 54% 32%,#8f5d38 0 5%,transparent 6%),radial-gradient(circle at 32% 28%,#f0c795,#a86f42 55%,#5d3620)}
+.p-gas{background:linear-gradient(168deg,#f6e6bd 0 18%,#d3a66c 24% 34%,#f1d9a8 40% 50%,#a9713f 56% 63%,#e8c790 70% 82%,#94602f)}
+.p-oceanic{background:radial-gradient(ellipse at 62% 42%,#5fae76 0 13%,transparent 15%),radial-gradient(ellipse at 36% 68%,#5fae76 0 10%,transparent 12%),radial-gradient(circle at 32% 28%,#a5e4ff,#2f86cf 55%,#143f82)}
+.p-ice{background:radial-gradient(ellipse at 58% 60%,#a5c9de 0 14%,transparent 17%),radial-gradient(circle at 32% 28%,#fff,#c3dcea 55%,#6d93ad)}
+.p-lava{background:linear-gradient(70deg,transparent 44%,#ffd36b 46% 48%,transparent 50%),linear-gradient(145deg,transparent 58%,#ff9a3d 60% 62%,transparent 64%),radial-gradient(circle at 32% 28%,#c0492a,#6b1a12 60%,#340a0a)}
+.p-temperate{background:radial-gradient(ellipse at 60% 36%,#4f9a5a 0 17%,transparent 19%),radial-gradient(ellipse at 40% 72%,#76ad5c 0 15%,transparent 17%),radial-gradient(circle at 32% 28%,#b8ecf0,#3f97a8 55%,#1c4f68)}
+.p-storm{background:radial-gradient(ellipse 13% 7% at 64% 60%,#f1f4ff 0 30%,#aebbe6 60%,transparent),linear-gradient(12deg,transparent 14%,#aab7e455 18% 23%,transparent 27%,#e3e9fd77 34% 39%,transparent 44%,#8d9dd466 51% 55%,transparent 58%,#e3e9fd66 64% 68%,transparent 73%,#9fadda55 80% 84%,transparent 88%),radial-gradient(circle at 32% 26%,#d3dcfa,#7486bd 48%,#36437a 78%,#1c2450)}
+.p-plasma{background:linear-gradient(40deg,transparent 40%,#ffe0f4 44% 46%,transparent 50%),linear-gradient(110deg,transparent 60%,#ff9ad6 62% 63%,transparent 66%),radial-gradient(circle at 32% 28%,#ffb0dc,#b23a94 55%,#4d1250)}
+.sibs{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:4px 0 14px}.sibs button{display:flex;align-items:center;gap:9px;min-height:48px;background:none;border:0;color:#a9bccd;font:inherit;cursor:pointer;padding:0 4px}.sibs button:hover{color:#fff}.sibs .on{color:#fff}.sibs .on .glb{box-shadow:0 0 0 3px #03070d,0 0 0 5px #9be0ff}.sibs .who{color:#9be0ff;font-weight:600}.sibs .subs{margin:0 0 0 auto}.sibs .subs button{min-height:36px;padding:8px 13px}
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:24px 44px;padding:24px 34px!important}.hero h2{font-size:38px;line-height:1.1;margin:0}.hero .tl{font-size:25px;font-weight:600;margin-top:12px}.hero .fx{flex:2 1 460px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px 26px}.fx b{display:block;font-size:23px;font-weight:600;line-height:1.25}.fx span{color:var(--mute);font-size:12.5px}
+@media(max-width:700px){main{padding:12px}.hero{padding:18px!important;justify-content:center}.duo,.tri,.quad,.yp{grid-template-columns:minmax(0,1fr)}.sibs .subs{margin:0}}
+.syt{display:inline-flex;gap:8px;align-items:center;margin-right:10px}.rsl{display:flex;flex-wrap:wrap;gap:6px}.rsl button,.rs{display:inline-flex;gap:6px;align-items:center;border:1px solid #5a86b0;border-radius:8px;background:rgba(6,14,24,.6);color:var(--ink);font:inherit;font-size:12.5px;padding:5px 10px}.rsl button{cursor:pointer;min-height:34px}.rsl button:disabled{opacity:.35;cursor:default}.rs{padding:3px 9px}.rs.dug{background:rgba(110,205,255,.26);border-color:var(--acc);color:#fff}.rsl .on{background:var(--btn);color:var(--on);border-color:#9adfff}.dimr{opacity:.3}
 </style>
 </head>
 <body>
@@ -124,6 +169,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 <button data-v="overview" class="on">Overview</button>
 <button data-v="planets">Planets</button>
 <button data-v="assets">Assets</button>
+<button data-v="systems">Systems</button>
 <button data-v="market">Market</button>
 <button data-v="tree">PI Tree</button>
 <button data-v="hauling">Hauling</button>
@@ -140,6 +186,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 <section id="v-overview" class="on"></section>
 <section id="v-planets"></section>
 <section id="v-assets"></section>
+<section id="v-systems"></section>
 <section id="v-market"></section>
 <section id="v-tree"></section>
 <section id="v-hauling"></section>
@@ -242,6 +289,9 @@ const ctx=()=>({cfg,data,prices,chars}),brokerFee=id=>C.brokerFee(ctx(),id),sale
 /* ---------- views ---------- */
 function show(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
 document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));render()}
+/* globe with a ring for the time left on the first extractor to stop */
+function globe(p,a,size,big){let f=100,c='#4a6278',off=false;if(a.ex.length){const e=a.ex.reduce((x,y)=>y.left<x.left?y:x);off=e.left<=0;f=off?100:Math.max(3,Math.min(100,e.left/Math.max(1,e.exp-e.inst)*100));c=off?'var(--bad)':e.left<6*36e5?'var(--warn)':'var(--ok)'}
+return`<span class="glb ${off?'off':''} ${big?'big':''}" style="--s:${size}px;--c:${c};--f:${f.toFixed(1)}%" aria-hidden="true"><i class="p-${esc(p.type)}"></i></span>`}
 const pname=p=>esc(p.name)+' <span class="mute">'+esc(p.type)+'</span>';
 const sev=s=>['mute','warn','bad'][s];
 function empty(){return chars.length?'<div class="card">No planet data yet. Press <b>Refresh from EVE</b>.</div>':'<div class="card">Start in <b>Settings</b> (enter your Client ID), then add characters on the <b>Characters</b> tab.</div>'}
@@ -255,9 +305,9 @@ $('#v-overview').innerHTML=`<div class="kpis">
 <div class="kpi"><b class="${stopped?'bad':'ok'}">${stopped}</b><span>extractors stopped</span></div>
 <div class="kpi"><b class="${soon?'warn':''}">${soon}</b><span>extractors ending within 24h</span></div>
 <div class="kpi"><b>${isk(net)}</b><span>est. net ISK per day</span></div>
-<div class="kpi"><b>${plex?Math.round(month/plex*100):0}%</b><span>of PLEX over ${cfg.days} days</span></div></div>
+<div class="kpi"><b>${plex?Math.round(month/plex*100):0}%</b><span>of PLEX over ${cfg.days} days</span><div class="pb"><i style="width:${plex?Math.max(0,Math.min(100,month/plex*100)):0}%"></i></div></div></div>
 ${yourPlanets(P)}
-<h2>Needs attention</h2><div class="card">${iss.length?'<table>'+iss.map(i=>`<tr><td><span class="pill ${sev(i.s)}">${['info','soon','now'][i.s]}</span></td><td>${pname(i.p)}</td><td>${esc(i.t)}</td><td class="mute">${esc(i.p.charName)}</td></tr>`).join('')+'</table>':'<span class="ok">Everything is running.</span>'}</div>
+<h2>Needs attention</h2><div class="card scroll">${iss.length?'<table>'+iss.map(i=>`<tr><td><span class="pill ${sev(i.s)}">${['info','soon','now'][i.s]}</span></td><td>${pname(i.p)}</td><td>${esc(i.t)}</td><td class="mute">${esc(i.p.charName)}</td></tr>`).join('')+'</table>':'<span class="ok">Everything is running.</span>'}</div>
 <h2>All planets</h2><div class="card scroll"><table><thead><tr><th>Character</th><th>Planet</th><th>Makes</th><th class="n">Units/h</th><th>Extractors end</th><th>Factory use</th><th>Storage</th><th class="n">Net/day</th><th>Snapshot</th></tr></thead><tbody>
 ${P.map(({p,a})=>{const top=a.products[0],util=a.groups.length?a.groups.reduce((s,g)=>s+g.run,0)/Math.max(1,a.groups.reduce((s,g)=>s+g.cap,0)):0,st=a.cap?a.used/a.cap:0;
 return`<tr><td>${esc(p.charName)}</td><td>${pname(p)}</td><td>${esc(top?.n||'-')}</td><td class="n">${top?top.rate.toFixed(1):'-'}</td>
@@ -266,6 +316,7 @@ return`<tr><td>${esc(p.charName)}</td><td>${pname(p)}</td><td>${esc(top?.n||'-')
 <p class="mute">Prices: 7-day average in ${esc(prices.regionName||'?')} (${ago(prices.at)}). Extraction rates are estimated from each program's yield curve.</p>`}
 if(view==='planets')renderPlanets(P);
 if(view==='assets')renderAssets();
+if(view==='systems')renderSystems();
 if(view==='market')renderMarket();
 if(view==='tree')renderTree();
 if(view==='hauling'){const d=cfg.haulDays,rows=P.map(({p,a})=>({p,items:a.products.map(x=>({...x,q:x.rate*24*d})),raw:a.raw.reduce((s,x)=>s+x.rate*24*d*x.vol,0)}));
@@ -308,18 +359,18 @@ let sel={char:null,planet:null},sub='overview',pfilter='';let ecuRows=[];
 const TYPES=['barren','temperate','oceanic','lava','gas','ice','storm','plasma'];
 const ttl=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const when=t=>new Date(t).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
-const MIXC=['#8fd16a','#5fb3e6','#6fd1b8','#e6705f','#e6c86f','#8f9be6','#c77fe0','#e69a5f','#5fe0a0','#e05f9b','#9fe05f','#5f8fe0'];
+const MIXC=['#6ecdff','#7ee6a8','#ff9d7a','#ffd873','#9fb2ff','#6fe0cf','#d6a4f5','#ff94b8','#b9e37a','#f3b36b','#7fb0e8','#e8e39a'];
 function mixCard(title,rows){if(!rows.length)return`<div class="card mix"><h3>${title}</h3><span class="mute">None for this selection.</span></div>`;
 const days=cfg.days,W=400,H=250,L=46,R=40,T=12,B=74,iw=W-L-R,ih=H-T-B,n=rows.length,step=iw/n,bw=Math.min(40,step*.6);
 const nice=v=>{const e=10**Math.floor(Math.log10(v||1)),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
 const maxH=nice(Math.max(...rows.map(r=>r[1]))),maxT=maxH*24*days,y=v=>T+ih-v/maxH*ih,ax=v=>v>=1e6?(v/1e6).toFixed(v%1e6?1:0)+'M':v>=1e3?(v/1e3).toFixed(v%1e3?1:0)+'k':(+v.toFixed(1))+'';
 let g='';for(let i=0;i<=4;i++){const v=maxH*i/4,yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" class="gl"/><text x="${L-6}" y="${yy+4}" text-anchor="end">${ax(v*24*days)}</text><text x="${W-R+6}" y="${yy+4}">${ax(v)}</text>`}
 const pts=rows.map(([nm,v],i)=>[L+step*(i+.5),y(v)]);
-const bars=rows.map(([nm,v],i)=>{const x=L+step*(i+.5),c=MIXC[i%MIXC.length];return`<g><title>${esc(nm)}: ${fmt(v*24*days)} units in ${days} days · ${v>=100?fmt(v):v.toFixed(1)}/h</title><rect x="${x-bw/2}" y="${y(v)}" width="${bw}" height="${T+ih-y(v)}" rx="3" fill="${c}" fill-opacity=".85"/>
+const bars=rows.map(([nm,v],i)=>{const x=L+step*(i+.5),c=MIXC[i%MIXC.length];return`<g><title>${esc(nm)}: ${fmt(v*24*days)} units in ${days} days · ${v>=100?fmt(v):v.toFixed(1)}/h</title><rect x="${x-bw/2}" y="${y(v)}" width="${bw}" height="${T+ih-y(v)}" rx="6" fill="url(#mg${c.slice(1)})"/>
 <text class="xl" transform="translate(${x+4},${T+ih+12}) rotate(-35)" text-anchor="end" fill="${c}">${esc(nm.length>16?nm.slice(0,15)+'…':nm)}</text></g>`}).join('');
 return`<div class="card mix"><h3>${title}</h3><svg class="mixsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${g}
 <text class="axt" transform="translate(10,${T+ih/2}) rotate(-90)" text-anchor="middle">Total units (${days}d)</text><text class="axt" transform="translate(${W-6},${T+ih/2}) rotate(90)" text-anchor="middle">Units / h</text>
-${bars}<polyline points="${pts.map(q=>q.join(',')).join(' ')}" class="ml"/>${pts.map(([x,yy])=>`<circle cx="${x}" cy="${yy}" r="3" class="md"/>`).join('')}</svg>
+<defs>${rows.map((r,i)=>MIXC[i%MIXC.length]).filter((c,i,a)=>a.indexOf(c)===i).map(c=>`<linearGradient id="mg${c.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".3"/></linearGradient>`).join('')}</defs>${bars}<polyline points="${pts.map(q=>q.join(',')).join(' ')}" class="ml"/>${pts.map(([x,yy])=>`<circle cx="${x}" cy="${yy}" r="3" class="md"/>`).join('')}</svg>
 <div class="lg"><span><i class="sw"></i>Total units</span><span><i class="ln"></i>Units / h</span></div></div>`}
 function renderPlanets(P){
 const scope=P.filter(({p})=>sel.planet?p.id===sel.planet:sel.char?p.char===sel.char:true);
@@ -327,7 +378,7 @@ const title=sel.planet?scope[0]?.p.name:sel.char?chars.find(c=>c.id===sel.char)?
 const side=`<aside class="side"><input id="pf" placeholder="Filter planets" value="${esc(pfilter)}">
 <div class="sc ${!sel.char&&!sel.planet?'on':''}" data-all="1">All characters</div>
 ${chars.map(c=>`<div class="sc ${sel.char===c.id&&!sel.planet?'on':''}" data-char="${c.id}"><img alt="" src="https://images.evetech.net/characters/${c.id}/portrait?size=32">${esc(c.name)}</div>`+
-P.filter(({p})=>p.char===c.id&&(!pfilter||p.name.toLowerCase().includes(pfilter.toLowerCase()))).map(({p,a})=>`<div class="sp ${sel.planet===p.id?'on':''}" data-planet="${p.id}"><span class="dot ${a.issues.some(i=>i[0]===2)?'bad':a.issues.some(i=>i[0]===1)?'warn':'ok'}"></span>${esc(p.name)} <span class="mute">${esc(ttl(p.type))}</span></div>`).join('')).join('')}</aside>`;
+P.filter(({p})=>p.char===c.id&&(!pfilter||p.name.toLowerCase().includes(pfilter.toLowerCase()))).map(({p,a})=>`<div class="sp ${sel.planet===p.id?'on':''}" data-planet="${p.id}">${globe(p,a,28)}${esc(p.name)} <span class="mute">${esc(ttl(p.type))}</span></div>`).join('')).join('')}</aside>`;
 const subs=`<div class="subs">${['overview','details','data'].map(x=>`<button data-sub="${x}" class="${sub===x?'on':''}">${ttl(x)}</button>`).join('')}</div>`;
 let body='';
 if(sub==='overview'&&sel.planet&&scope[0]){body=planetPage(scope[0].p,scope[0].a)}
@@ -352,7 +403,8 @@ body=`<div class="card scroll"><h3>Extraction by cycle <span class="mute">${fmt(
 <table><thead><tr><th>Character</th><th>Planet</th><th>Product</th><th class="n">Heads</th><th class="n">Cycle</th><th>Start</th><th>End</th><th class="n">Units</th><th class="n">Rate / h</th><th>Phase</th></tr></thead><tbody>
 ${rows.slice(0,600).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td>${when(r[5])}</td><td>${when(r[6])}</td><td class="n">${fmt(r[7])}</td><td class="n">${fmt(r[8])}</td><td class="${r[9]==='running'?'ok':'mute'}">${r[9]}</td></tr>`).join('')}</tbody></table></div>`}
 if(!P.length)body=empty();
-hidePop();$('#v-planets').innerHTML=sub==='details'?`<div><div class="mhd" style="justify-content:flex-start;align-items:center"><h2 style="margin:0">Planets / ${esc(title||'')}</h2>${subs}</div>${body}</div>`:`<div class="pl">${side}<div><h2 style="margin-top:0">Planets / ${esc(title||'')}</h2>${subs}${body}</div></div>`;
+const one=sel.planet&&scope[0]&&sub==='overview',me=scope[0]?.p;
+hidePop();$('#v-planets').innerHTML=one?`<div><div class="sibs"><button data-all="1">All characters</button><button class="who" data-char="${me.char}">${esc(me.charName)}</button>${P.filter(({p})=>p.char===me.char).map(({p,a})=>`<button data-planet="${p.id}" class="${p.id===me.id?'on':''}" title="${esc(p.name)}">${globe(p,a,40)}${esc(p.name.split(' ').at(-1))}</button>`).join('')}${subs}</div>${body}</div>`:sub==='details'?`<div><div class="mhd" style="justify-content:flex-start;align-items:center"><h2 style="margin:0">Planets / ${esc(title||'')}</h2>${subs}</div>${body}</div>`:`<div class="pl">${side}<div><h2 style="margin-top:0">Planets / ${esc(title||'')}</h2>${subs}${body}</div></div>`;
 if(sub==='details')wireDetails(P);const pf=$('#pf');if(pf)pf.oninput=()=>{pfilter=pf.value;const pos=pf.selectionStart;renderPlanets(P);const n=$('#pf');n.focus();n.setSelectionRange(pos,pos)};
 document.querySelectorAll('[data-all]').forEach(e=>e.onclick=()=>{sel={char:null,planet:null};renderPlanets(P)});
 document.querySelectorAll('[data-char]').forEach(e=>e.onclick=()=>{sel={char:+e.dataset.char,planet:null};renderPlanets(P)});
@@ -394,7 +446,7 @@ const by=chars.map(c=>[c,P.filter(({p})=>p.char===c.id)]).filter(([,l])=>l.lengt
 return`<h2>Your planets</h2><div class="yp">${by.map(([c,l])=>`<div class="card ypc"><div class="yph"><b>${esc(c.name)}</b><button class="btn pri sm" data-ysync="${c.id}" ${refreshing?'disabled':''}>⟳ Sync</button></div>
 <table><thead><tr><th>Planet</th><th>Type</th><th class="n">Ext</th><th>Expires</th><th>Volume/hr</th></tr></thead><tbody>${l.map(({p,a})=>{const m=a.ex.length?Math.min(...a.ex.map(e=>e.left)):null;
 const ec=m===null?'mute':m<=0?'bad':m<12*36e5?'warn':'ok';
-return`<tr><td><a href="#" data-yp="${p.id}">${esc(p.name)}</a></td><td>${esc(p.type[0].toUpperCase()+p.type.slice(1))}</td><td class="n">${a.ex.length}</td><td class="${ec}">${m===null?'–':dur(m)}</td>
+return`<tr><td><a href="#" data-yp="${p.id}">${globe(p,a,30)}${esc(p.name)}</a></td><td>${esc(p.type[0].toUpperCase()+p.type.slice(1))}</td><td class="n">${a.ex.length}</td><td class="${ec}">${m===null?'–':dur(m)}</td>
 <td>${a.ex.map(e=>`<div class="${e.left<=0?'bad':e.rate>=med?'ok':'warn'}" title="${esc(e.prod)}">${fmt(e.rate)} units/hr</div>`).join('')||'<span class="mute">–</span>'}</td></tr>`}).join('')}</tbody></table></div>`).join('')}</div>
 <p class="mute" style="margin-top:-4px">Volume/hr: green is at or above your median extractor (${fmt(med)}/hr), amber is below. Expires: amber under 12h, red stopped. Hover a rate for the product.</p>`}
 document.addEventListener('click',e=>{const t=e.target.closest?.('[data-yp],[data-ysync]');if(!t)return;e.preventDefault();
@@ -432,7 +484,6 @@ basic:I('<path d="M8 1.5 13.6 4.7v6.6L8 14.5 2.4 11.3V4.7z"/><circle cx="8" cy="
 store:I('<path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7zM2 4.7l6 3.2 6-3.2M8 7.9v6.6"/>'),pad:I('<path d="M8 1.2c2 1.8 2.6 4 2.6 6.4v2.6H5.4V7.6C5.4 5.2 6 3 8 1.2zM5.4 8.4 3 11v2.2h10V11l-2.4-2.6"/>'),up:I('<circle cx="8" cy="8" r="6.3"/><path d="M8 11.4V5M5.6 7.2 8 4.8l2.4 2.4"/>'),down:I('<circle cx="8" cy="8" r="6.3"/><path d="M8 4.6V11M5.6 8.8 8 11.2l2.4-2.4"/>')};
 ICO.hook=I('<circle cx="8" cy="3" r="1.6"/><path d="M8 4.6v9M5 6.8h6M2.6 9.4c.4 2.8 2.6 4.4 5.4 4.4s5-1.6 5.4-4.4"/>');
 const KIND=[['cc','Command centre'],['head','ECU heads'],['ecu','Extractors (ECU)'],['basic','Basic factories'],['adv','Advanced factories'],['high','High-tech factories'],['store','Storage'],['pad','Launchpads']];
-const PTYPE={barren:2016,temperate:11,oceanic:2014,lava:2015,gas:13,ice:12,storm:2017,plasma:2063};
 const img=(id,s=20)=>`<img class="ii" width="${s}" height="${s}" loading="lazy" alt="" src="https://images.evetech.net/types/${id}/icon?size=32">`;
 const iname=n=>`<span class="in">${img(ITEMS[n].id)}<span class="tier t${ITEMS[n].t}">P${ITEMS[n].t}</span> ${esc(n)}</span>`;
 const m3=v=>(v>=100?fmt(v):(+v.toFixed(2)))+' m³',qv=(n,q)=>`<b>${fmt(q)}</b><small>${m3(q*ITEMS[n].v)}</small>`,amt=(n,q)=>det.vol?m3(q*ITEMS[n].v):fmt(q)+' u';
@@ -455,7 +506,8 @@ const sevOf=x=>{const c=x.a.cap&&x.pl.S.series.some(s=>s[1]>x.a.cap);return c||x
 const POP={
 cc:({p,co})=>{const low=co.cpu/co.maxCpu<co.pg/co.maxPg?'CPU':'Power',row=([l,c0,g0],i)=>{const c=c0+(i?LINK.cpu:0),g=g0+(i?LINK.pg:0),k=Math.max(0,Math.min(Math.floor(co.cpu/c),Math.floor(co.pg/g)));return`<tr><td>${l} <span class="mute">${fmt(c0)} tf / ${fmt(g0)} MW</span></td><td class="n ${k?'ok':'mute'}">${k?'+'+k:0}</td><td class="n">${co.cpu>=c?'<span class="mute">✓</span>':`<span class="warn">${fmt(Math.ceil(c-co.cpu))} tf short</span>`}</td><td class="n">${co.pg>=g?'<span class="mute">✓</span>':`<span class="warn">${fmt(Math.ceil(g-co.pg))} MW short</span>`}</td></tr>`};
 const lk=Math.max(0,Math.floor(Math.min((co.cpu-LINK.cpu)/LINK.cpuKm,(co.pg-LINK.pg)/LINK.pgKm)));
-return`<p>Room left on this colony.</p><div class="kv"><span>CPU left</span><b>${(co.cpu/co.maxCpu*100).toFixed(1)}% (${fmt(co.cpu)} tf)</b><span>Power left</span><b class="${co.pg/co.maxPg<.02?'warn':''}">${(co.pg/co.maxPg*100).toFixed(1)}% (${fmt(co.pg)} MW)</b><span>Command centre</span><b>Level ${co.lv}</b><span>Next upgrade</span><b>${co.next?`+${fmt(co.next[0])} tf, +${fmt(co.next[1])} MW`:'at maximum'}</b><span>Limited by</span><b>${low}</b><span>Links</span><b>${co.links==null?'unknown until the next refresh':co.links+' links, '+fmt(co.km)+' km'}</b></div>
+const pb=(l,v,m,u)=>{const r=v/m;return`<section style="display:block"><div><span>${l} left</span><b class="${r<.02?'warn':''}">${(r*100).toFixed(1)}%</b></div><span class="bar"><i style="width:${Math.max(1,r*100)}%;${r<.02?'background:var(--warn)':''}"></i></span><span class="mute">${fmt(v)} ${u}</span></section>`};
+return`<div class="two">${pb('CPU',co.cpu,co.maxCpu,'tf')}${pb('Power',co.pg,co.maxPg,'MW')}</div><div class="kv"><span>Command centre</span><b>Level ${co.lv}</b><span>Next upgrade</span><b>${co.next?`+${fmt(co.next[0])} tf, +${fmt(co.next[1])} MW`:'at maximum'}</b><span>Limited by</span><b>${low}</b><span>Links</span><b>${co.links==null?'unknown until the next refresh':co.links+' links, '+fmt(co.km)+' km'}</b></div>
 ${ptab(['Add one of','Can add','CPU','Power'],[...Object.values(COST).map(row),`<tr><td>Link <span class="mute">${LINK.cpuKm} tf/km / ${LINK.pgKm} MW/km</span></td><td class="n ${lk?'ok':'mute'}">${lk?'+'+fmt(lk)+' km':0}</td><td></td><td></td></tr>`])}<small>Each row is an alternative, not a total. Buildings include the ${LINK.cpu} tf / ${LINK.pg} MW base cost of the link they need; link length adds a little more.${co.exact?'':' Link costs are approximate: this planet\'s exact size is not known yet.'}</small>`},
 head:({pl})=>pl.S.exs.length?ptab(['Extractor','Heads'],pl.S.exs.map(e=>`<tr><td>${iname(e.n)}</td><td class="n">${e.heads}</td></tr>`)):none('No extractors here.'),
 ecu:({pl,a})=>a.ex.length?ptab(['Resource','This cycle','In this window','Whole program','Started','Ends','Status'],a.ex.map(e=>{const k=Math.floor((Date.now()-e.inst)/1000/e.cyc),on=e.left>0,same=a.ex.filter(x=>x.prod===e.prod).length;return`<tr><td>${ITEMS[e.prod]?iname(e.prod):esc(e.prod)}</td><td class="n">${on?fmt(cycOut(e.qty,k,e.cyc)):'–'}</td><td class="n">${fmt((pl.S.prod[e.prod]||0)/same)}</td><td class="n">${fmt(e.total)}</td><td class="n">${when(e.inst)}</td><td>${when(e.exp)}</td><td class="${!on?'bad':e.left<6*36e5?'warn':'ok'}">${on?dur(e.left)+' left':'stopped'}</td></tr>`})):none('No extractors here.'),
@@ -488,7 +540,7 @@ return`<div class="dr dc"><button class="dn" data-shut="${c.id}" aria-expanded="
 <span class="st">${KIND.map(([k,t])=>{const n=k==='cc'?l.length:l.reduce((s,x)=>s+x.co.n[k],0);return`<span class="si ${n?'':'z'}" title="${k==='cc'?'Planets':t}: ${n}">${ICO[k]}${n}</span>`}).join('')}</span>
 <span>${agg(l,c.id+':bring','Bring for all of '+esc(c.name)+"'s planets",'bring','q')}</span><span>${agg(l,c.id+':fetch','Fetch from all of '+esc(c.name)+"'s planets",'fetch','en')}</span>
 <span class="mute">${m3(l.reduce((s,x)=>s+x.pl.ve,0))} by ${end}</span><span></span></div>
-${shut?'':l.map(x=>{const id=c.id+':'+x.p.id,s=sevOf(x);return`<div class="dr"><button class="dn" data-dp="${x.p.id}" title="Open ${esc(x.p.name)}">${img(PTYPE[x.p.type]||0,22)}<b>${esc(x.p.name)}</b> <small class="mute">${esc(ttl(x.p.type))}</small><span class="dot ${s===2?'bad':s===1?'warnd':'ok'}"></span></button>
+${shut?'':l.map(x=>{const id=c.id+':'+x.p.id,s=sevOf(x);return`<div class="dr"><button class="dn" data-dp="${x.p.id}" title="Open ${esc(x.p.name)}">${globe(x.p,x.a,40)}<span><b>${esc(x.p.name)}</b><br><small class="mute">${esc(ttl(x.p.type))}${x.a.minLeft==null?'':x.a.minLeft<=0?' · <span class="bad">stopped</span>':' · '+dur(x.a.minLeft)}</small></span>${s?`<span class="dot ${s===2?'bad':'warnd'}" title="${esc(x.a.issues.filter(i=>i[0]===s).map(i=>i[1]).join(', ')||'Storage fills in this window')}"></span>`:''}</button>
 <span class="st">${KIND.map(([k,t])=>{const n=cnt(x,k);return`<button class="si ${n||k==='cc'?'':'z'} ${col(x,k)}" ${pk(id+':'+k,t+(k==='cc'?': level ':': ')+n,()=>popFor(x,k))}>${ICO[k]}${n}</button>`}).join('')}</span>
 <span><button class="cell" ${pk(id+':bring','Bring',()=>POP.bring(x))}>${ICO.up}${x.pl.bring.map(b=>chip(b,b.q,!b.imp)).join('')||'<small class="mute">nothing</small>'}</button></span>
 <span><button class="cell" ${pk(id+':fetch','Fetch',()=>POP.fetch(x))}>${ICO.down}${x.pl.fetch.map(b=>chip(b,b.en)).join('')||'<small class="mute">nothing</small>'}</button></span>
@@ -529,15 +581,17 @@ function planetPage(p,a){const now=Date.now();p._cap=a.cap;const S=simPlanet(p);
 const col=n=>MIXC[Object.keys(ITEMS).indexOf(n)%MIXC.length];
 const pads=p.pins.filter(x=>/Launchpad/.test(x.t||'')).length,stores=p.pins.filter(x=>/Storage/.test(x.t||'')).length,heads=S.exs.reduce((s,e)=>s+e.heads,0);
 const nextE=S.exs.length?Math.min(...S.exs.map(e=>e.exp))-now:null;
-const chips=`<div class="pchips"><span><small>Overflow</small><b class="${S.over?'bad':'ok'}">${S.over?'Fills '+when(S.over):'No overflow risk'}</b></span>
-<span><small>Next ECU</small><b class="${nextE==null?'':nextE<=0?'bad':nextE<6*36e5?'warn':'ok'}">${nextE==null?'–':dur(nextE)}</b></span>
-<span><small>Factories</small><b>${Math.round(S.util*100)}% avg</b></span><span><small>Data</small><b>${ago(p.last)}</b></span>
-<span class="cnt">Launchpads: ${pads}</span><span class="cnt">Storage: ${stores}</span><span class="cnt">Factories: ${S.facs.length}</span><span class="cnt">ECU heads: ${heads}</span></div>`;
+const top=a.products[0],pl=plan(p,dayEnd(0),true).fetch[0],co=colony(p),n1=S.exs.length;
+const chips=`<div class="card hero">${globe(p,a,210,true)}<div style="flex:1 1 300px"><h2>${esc(p.name)}</h2><div style="font-size:16px;color:#b8cad9;margin-top:6px">${esc(ttl(p.type))} planet${top?', making '+esc(top.n):''}</div>
+<div class="tl ${nextE==null?'mute':nextE<=0?'bad':nextE<6*36e5?'warn':'ok'}">${nextE==null?'No extractors':nextE<=0?'Extraction stopped':dur(nextE)+' left'}</div><div class="mute">${nextE==null?'':(n1>1?'First of '+n1+' extractors ':'Extractor ')+(nextE<=0?'stopped ':'stops ')+when(now+nextE)}</div></div>
+<div class="fx"><div><b>${S.facs.length?Math.round(S.util*100)+'%':'–'}</b><span>average factory use, ${S.facs.length} factories</span></div><div><b class="${S.over?'bad':'ok'}">${S.over?'Fills '+when(S.over):'No risk'}</b><span>of storage overflow</span></div>
+<div><b>${pl?fmt(pl.en):'0'}</b><span>${pl?esc(pl.n)+' to fetch tonight':'to fetch tonight'}</span></div><div><b>${n1} and ${heads}</b><span>extractors and heads</span></div>
+<div><b>Level ${co.lv}</b><span>command centre, ${fmt(co.pg)} MW left</span></div><div><b>${ago(p.last).replace(' ago','')}</b><span>since you last opened it (${pads} launchpad${pads===1?'':'s'}, ${stores} storage)</span></div></div></div>`;
 // ECU timeline
 let ecu='<div class="card"><h3>ECU production timeline</h3><small class="mute">No extractors on this planet</small></div>';
 if(S.exs.length){const x0=Math.min(...S.exs.map(e=>e.inst)),x1=Math.max(...S.exs.map(e=>e.exp));const ser=[],rows=[];let ym=0;
 S.exs.forEach((e,j)=>{const pts=[];let tot=0,done=0;for(let k=0;k<e.cycles;k++){const u=cycOut(e.qty,k,e.cyc/1000),t=e.inst+(k+1)*e.cyc;pts.push([t,u]);tot+=u;if(t<=now)done+=u;ym=Math.max(ym,u)}
-const c=MIXC[(j*3+1)%MIXC.length],past=pts.filter(q=>q[0]<=now),fut=pts.filter(q=>q[0]>=now);if(past.length&&fut.length)fut.unshift(past.at(-1));
+const c=MIXC[(j*2)%MIXC.length],past=pts.filter(q=>q[0]<=now),fut=pts.filter(q=>q[0]>=now);if(past.length&&fut.length)fut.unshift(past.at(-1));
 ser.push({pts:past,color:c,fill:1,fo:.22},{pts:fut,color:c,dash:1,name:e.n+' ('+e.heads+' heads)'});
 const kc=Math.min(e.cycles-1,Math.max(0,Math.floor((now-e.inst)/e.cyc)));rows.push([e.n,c,tot,done,tot-done,e.cycles?tot/e.cycles:0,now<e.exp?cycOut(e.qty,kc,e.cyc/1000):0,e.exp-e.inst,e.heads])});
 const T=rows.reduce((s,r)=>[0,0,s[2]+r[2],s[3]+r[3],s[4]+r[4],s[5]+r[5],s[6]+r[6],0,s[8]+r[8]],[0,0,0,0,0,0,0,0,0]);
@@ -642,18 +696,18 @@ el.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{mk.range=+b.dataset.r
 el.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{mk.target=+(+b.dataset.tg).toFixed(2);re()});
 $('#mqty').onchange=e=>{mk.qty=Math.max(1,+e.target.value||1);re()};$('#mwho').onchange=e=>{mk.who=+e.target.value;re()};$('#mtgt').onchange=e=>{mk.target=+e.target.value||0;re()}}
 function bookHist(O){const h=O?.hist||[];if(!O?.home?.live)return'';const a=h.filter(x=>x.sell),b=h.filter(x=>x.buy);if(h.length<2)return`<small class="mute">Live order book from ${ago(new Date(O.home.live).toISOString())}. Price history builds up hourly from here.</small>`;
-return`<h3>${esc(srv.bookName||cfg.hub)}: recorded prices</h3>${lineChart({W:900,H:200,x0:h[0].at,x1:Math.max(h.at(-1).at,h[0].at+36e5),ymax:Math.max(...h.map(x=>Math.max(x.sell||0,x.buy||0))),ylab:'ISK',series:[{pts:a.map(x=>[x.at,x.sell]),color:'#4fb3c8',name:'Lowest sell'},{pts:b.map(x=>[x.at,x.buy]),color:'#5fb878',name:'Highest buy'}]})}`}
+return`<h3>${esc(srv.bookName||cfg.hub)}: recorded prices</h3>${lineChart({W:900,H:200,x0:h[0].at,x1:Math.max(h.at(-1).at,h[0].at+36e5),ymax:Math.max(...h.map(x=>Math.max(x.sell||0,x.buy||0))),ylab:'ISK',series:[{pts:a.map(x=>[x.at,x.sell]),color:'#6ecdff',name:'Lowest sell'},{pts:b.map(x=>[x.at,x.buy]),color:'#74e6b4',name:'Highest buy'}]})}`}
 function walk(buys,qty){let left=qty,gross=0,orders=0;for(const b of buys){if(left<=0)break;const f=Math.min(left,b.volume_remain);gross+=f*b.price;left-=f;orders++}return{gross,filled:qty-left,orders}}
 function histChart(h,tgt){const W=900,H=330,L=8,R=58,T=12,PH=210,VB=60,iw=W-L-R,x0=Date.parse(h[0][0]),x1=Date.parse(h.at(-1)[0])||x0+1,X=t=>(L+(t-x0)/Math.max(1,x1-x0)*iw).toFixed(1);
 let lo=Math.min(...h.map(x=>x[3])),hi=Math.max(...h.map(x=>x[2]),tgt||0);const pad=(hi-lo)*.06||hi*.05;lo=Math.max(0,lo-pad);hi+=pad;const Y=v=>(T+PH-(v-lo)/(hi-lo)*PH).toFixed(1),vm=Math.max(...h.map(x=>x[4]),1),VY=T+PH+28;
 let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${W-R+6}" y="${+Y(v)+4}">${axN(v)}</text>`}
 const band=h.map(x=>X(Date.parse(x[0]))+','+Y(x[2])).join(' ')+' '+[...h].reverse().map(x=>X(Date.parse(x[0]))+','+Y(x[3])).join(' ');
-g+=`<polygon points="${band}" fill="#4fb3c8" fill-opacity=".12"/><polyline fill="none" stroke="#4fb3c8" stroke-width=".8" stroke-opacity=".6" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[2])).join(' ')}"/><polyline fill="none" stroke="#5fb878" stroke-width=".8" stroke-dasharray="3 2" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[3])).join(' ')}"/>
+g+=`<polygon points="${band}" fill="#6ecdff" fill-opacity=".12"/><polyline fill="none" stroke="#6ecdff" stroke-width=".8" stroke-opacity=".6" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[2])).join(' ')}"/><polyline fill="none" stroke="#74e6b4" stroke-width=".8" stroke-dasharray="3 2" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[3])).join(' ')}"/>
 <polyline fill="none" stroke="#dde4ea" stroke-width="1.6" points="${h.map(x=>X(Date.parse(x[0]))+','+Y(x[1])).join(' ')}"/>`;
-const bw=Math.max(1,iw/h.length*.7);g+=h.map(x=>`<rect x="${+X(Date.parse(x[0]))-bw/2}" y="${VY+VB-x[4]/vm*VB}" width="${bw}" height="${x[4]/vm*VB}" fill="#4fb3c8" fill-opacity=".35"/>`).join('')+`<text x="${W-R+6}" y="${VY+8}">${axN(vm)}</text><text x="${W-R+6}" y="${VY+VB}">0</text>`;
+const bw=Math.max(1,iw/h.length*.7);g+=h.map(x=>`<rect x="${+X(Date.parse(x[0]))-bw/2}" y="${VY+VB-x[4]/vm*VB}" width="${bw}" height="${x[4]/vm*VB}" fill="#6ecdff" fill-opacity=".35"/>`).join('')+`<text x="${W-R+6}" y="${VY+8}">${axN(vm)}</text><text x="${W-R+6}" y="${VY+VB}">0</text>`;
 if(tgt>lo&&tgt<hi)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(tgt)}" y2="${Y(tgt)}" stroke="#fff" stroke-dasharray="5 4" stroke-width="1"/><text x="${L+4}" y="${+Y(tgt)-5}" style="fill:#fff">Target ${fmtP(tgt)}</text>`;
 const span=x1-x0,S=span>200*864e5?30*864e5:span>60*864e5?14*864e5:span>20*864e5?7*864e5:864e5;for(let t=x0;t<=x1;t+=S)g+=`<text x="${X(t)}" y="${H-4}" text-anchor="middle">${new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})}</text>`;
-return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg><div class="lg2"><span><i style="background:#dde4ea"></i>Daily average</span><span><i style="background:#4fb3c8"></i>Daily high</span><span><i style="background:#5fb878"></i>Daily low</span><span><i style="background:#4fb3c8;height:8px;opacity:.4"></i>Volume</span></div>`}
+return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg><div class="lg2"><span><i style="background:#dde4ea"></i>Daily average</span><span><i style="background:#6ecdff"></i>Daily high</span><span><i style="background:#74e6b4"></i>Daily low</span><span><i style="background:#6ecdff;height:8px;opacity:.4"></i>Volume</span></div>`}
 
 /* ---------- PI tree ---------- */
 let tr={pin:null,hover:null,cov:false,q:''};
@@ -687,7 +741,7 @@ let sal=null,salBusy=false,sdays=30;
 async function getSales(){if(salBusy)return;salBusy=true;try{sal=await api('sales')}catch(e){msg(e.message,1);sal={tx:[],orders:[],daily:[]}}salBusy=false;if(view==='sales')renderSales()}
 function dayBars(m,days){const W=1200,H=220,L=54,R=10,T=10,B=26,iw=W-L-R,ih=H-T-B,now=new Date();now.setHours(0,0,0,0);const ds=Array.from({length:days},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-(days-1-i));return d}),v=ds.map(d=>m[d.toDateString()]||0),mx=niceN(Math.max(...v,1)),bw=iw/days;
 let g='';for(let i=0;i<=4;i++){const y=T+ih-ih*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="gl"/><text x="${L-6}" y="${y+4}" text-anchor="end">${isk(mx*i/4)}</text>`}
-const ev=Math.ceil(days/10);ds.forEach((d,i)=>{const h=v[i]/mx*ih,x=L+i*bw;g+=`<rect x="${x+bw*.15}" y="${T+ih-h}" width="${bw*.7}" height="${h}" rx="2" fill="#4fb3c8" fill-opacity=".85"><title>${d.toLocaleDateString()}: ${isk(v[i])}</title></rect>`;if(i%ev===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${d.toLocaleDateString([],{month:'short',day:'numeric'})}</text>`});
+const ev=Math.ceil(days/10);ds.forEach((d,i)=>{const h=v[i]/mx*ih,x=L+i*bw;g+=`<rect x="${x+bw*.15}" y="${T+ih-h}" width="${bw*.7}" height="${h}" rx="2" fill="#6ecdff" fill-opacity=".85"><title>${d.toLocaleDateString()}: ${isk(v[i])}</title></rect>`;if(i%ev===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${d.toLocaleDateString([],{month:'short',day:'numeric'})}</text>`});
 return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg>`}
 function renderSales(){const el=$('#v-sales');if(!sal){getSales();if(!el.innerHTML)el.innerHTML='<div class="card mute">Loading…</div>';return}
 const cn=id=>chars.find(c=>c.id===id)?.name||'?',ln=id=>names['loc'+id]?.n||'',since=Date.now()-sdays*864e5,sold=sal.tx.filter(t=>!t.buy&&t.at>since),feeOf=t=>t.qty*t.price*(salesTax(t.char)+brokerFee(t.char))/100;
@@ -704,11 +758,38 @@ ${w?'':'<div class="card warn">Real sales need the Wallet transactions permissio
 ${Object.entries(by).sort((a,b)=>b[1].g-a[1].g).map(([n,o])=>`<tr><td><span class="tier t${ITEMS[n].t}">P${ITEMS[n].t}</span> ${esc(n)}</td><td class="n">${fmt(o.q)}</td><td class="n">${fmtP(o.g/o.q)}</td><td class="n">${isk(o.g)}</td><td class="n"><b>${isk(o.g-o.f)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="mute">No PI sales in this period.</td></tr>'}</tbody></table></div>
 <div class="card scroll"><h3>Open sell orders <span class="mute">${isk(sells.reduce((s,o)=>s+o.remain*o.price,0))} listed</span></h3>${od?'':'<p class="mute">Needs the Market orders permission (Characters > Scopes).</p>'}<table><thead><tr><th>Product</th><th>Seller</th><th class="n">Left</th><th class="n">Price</th><th>Status</th><th>Where</th></tr></thead><tbody>
 ${sells.map(o=>`<tr><td>${esc(BYID[o.type].n)}</td><td>${esc(cn(o.char))}</td><td class="n">${fmt(o.remain)} / ${fmt(o.total)}</td><td class="n">${fmtP(o.price)}</td><td>${!o.checked?'<span class="mute">not checked</span>':o.low!=null&&o.low<o.price?`<span class="bad">undercut at ${fmtP(o.low)}</span>`:'<span class="ok">lowest price</span>'}</td><td class="mute">${esc(ln(o.loc))}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">No open PI sell orders.</td></tr>'}</tbody></table></div></div>
-<div class="card" style="margin-top:12px"><h3>Estimated income per day <span class="mute">saved daily</span></h3>${dl.length>1?lineChart({W:1200,H:200,x0:dl[0][0],x1:dl.at(-1)[0],ymax:Math.max(...dl.map(x=>x[1])),series:[{pts:dl,color:'#5fb878',fill:1,name:'Net ISK per day, all planets'}]}):'<p class="mute">Builds up from today, one point per day.</p>'}</div>
+<div class="card" style="margin-top:12px"><h3>Estimated income per day <span class="mute">saved daily</span></h3>${dl.length>1?lineChart({W:1200,H:200,x0:dl[0][0],x1:dl.at(-1)[0],ymax:Math.max(...dl.map(x=>x[1])),series:[{pts:dl,color:'#74e6b4',fill:1,name:'Net ISK per day, all planets'}]}):'<p class="mute">Builds up from today, one point per day.</p>'}</div>
 <div class="card scroll"><div class="mhd"><h3>Transactions</h3><button class="btn sm" id="txcsv">Export CSV</button></div><table><thead><tr><th>When</th><th>Character</th><th>Product</th><th>Type</th><th class="n">Units</th><th class="n">Price</th><th class="n">Total</th></tr></thead><tbody>
 ${sal.tx.filter(t=>t.at>since).slice(0,200).map(t=>`<tr><td>${when(t.at)}</td><td>${esc(cn(t.char))}</td><td>${esc(BYID[t.type].n)}</td><td class="${t.buy?'warn':'ok'}">${t.buy?'Bought':'Sold'}</td><td class="n">${fmt(t.qty)}</td><td class="n">${fmtP(t.price)}</td><td class="n">${isk(t.qty*t.price)}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">None in this period.</td></tr>'}</tbody></table></div>`;
 el.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{sdays=+b.dataset.sd;renderSales()});
 $('#txcsv').onclick=()=>{const L=[['When','Character','Product','Type','Units','Price'],...sal.tx.map(t=>[new Date(t.at).toISOString(),cn(t.char),BYID[t.type].n,t.buy?'Bought':'Sold',t.qty,t.price])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-sales.csv';a.click()}}
+
+/* ---------- systems ---------- */
+let sy={name:LS.get('pi.sys',''),d:null,busy:false,err:'',lock:[],hov:'',un:false};
+const RES=Object.keys(P0PLANETS),hasRes=(r,t)=>P0PLANETS[r].toLowerCase().split(', ').includes(t),sysOf=n=>n.replace(/ [IVXL]+$/,'');
+async function openSystem(n){n=n.trim();if(!n)return;sy.busy=true;sy.err='';sy.name=n;renderSystems();try{sy.d=await api('system?name='+encodeURIComponent(n));sy.name=sy.d.name;LS.set('pi.sys',sy.name)}catch(e){sy.err=e.message;sy.d=null}sy.busy=false;if(view==='systems')renderSystems()}
+function renderSystems(){const el=$('#v-systems'),mineSys=[...new Set(data.planets.map(p=>sysOf(p.name)))];
+if(!sy.name&&mineSys.length)sy.name=mineSys[0];if(!sy.d&&!sy.busy&&!sy.err&&sy.name){openSystem(sy.name);return}
+const d=sy.d,cnt={};for(const p of d?.planets||[])cnt[p.type]=(cnt[p.type]||0)+1;const own=id=>data.planets.filter(p=>p.id===id),dug=id=>new Set(own(id).flatMap(p=>p.pins.filter(x=>x.ex).map(x=>BYID[x.ex.product_type_id]?.n)));
+const cols=d?d.planets.flatMap(x=>own(x.id)):[],free=cols.filter(p=>!hookOf(p)),sec=d?d.sec:0;
+el.innerHTML=`<div class="dtb"><h2 style="margin:0 8px 0 0">Systems</h2><form id="syf" style="display:flex;gap:8px"><input id="syq" placeholder="Full system name" aria-label="System name" value="${esc(sy.name)}" style="width:220px"><button class="btn pri">Look up</button></form>
+${mineSys.length?`<div class="seg">${mineSys.map(n=>`<button data-sy="${esc(n)}" class="${d?.name===n?'on':''}">${esc(n)}</button>`).join('')}</div>`:''}
+${d?`<span class="mute">${esc(d.region)} · security <b class="${sec>=.45?'ok':sec>0?'warn':'bad'}">${sec.toFixed(2)}</b> · ${d.planets.length} planets</span>`:''}</div>
+${sy.busy?'<div class="card mute">Looking up '+esc(sy.name)+'…</div>':sy.err?'<div class="card warn">'+esc(sy.err)+'</div>':d?`
+<div class="card"><div class="dtb" style="margin-top:0">${TYPES.filter(t=>cnt[t]).map(t=>`<span class="syt"><span class="glb" style="--s:26px;--c:#4a6278;--f:100%"><i class="p-${t}"></i></span>${ttl(t)} <b>${cnt[t]}</b></span>`).join('')}</div>
+<div class="mute" style="margin-bottom:8px">Raw resources. Hover to highlight, click to lock. Lock several to find a planet that has them all.</div>
+<div class="rsl">${RES.map(r=>{const n=d.planets.filter(p=>hasRes(r,p.type)).length;return`<button data-res="${esc(r)}" ${n?'':'disabled'} aria-pressed="${sy.lock.includes(r)}">${img(ITEMS[r].id,18)}${esc(r)} <b>${n}</b></button>`}).join('')}${sy.lock.length?'<button id="syx">Clear</button>':''}</div></div>
+<div class="card scroll"><h3>Planets</h3><table><thead><tr><th>Planet</th><th>Type</th><th class="n">Distance</th><th class="n">Diameter</th><th>Raw resources</th><th>Your colonies</th></tr></thead><tbody>
+${d.planets.map(p=>{const g=dug(p.id),o=own(p.id);return`<tr data-row="${esc(p.type)}"><td><span class="glb" style="--s:32px;--c:${o.length?'var(--ok)':'#2f4558'};--f:100%;margin-right:10px;vertical-align:middle"><i class="p-${esc(p.type)}"></i></span><b>${esc(p.name)}</b></td><td>${esc(ttl(p.type))}</td><td class="n">${p.au.toFixed(2)} AU</td><td class="n">${p.radius?fmt(p.radius*2/1000)+' km':'–'}</td>
+<td><span class="rsl">${RES.filter(r=>hasRes(r,p.type)).map(r=>`<span class="rs ${g.has(r)?'dug':''}" data-r="${esc(r)}" ${g.has(r)?'title="You are extracting this"':''}>${esc(r)}</span>`).join('')||'<span class="mute">none</span>'}</span></td>
+<td>${o.map(c=>`<a href="#" data-yp="${c.id}">${esc(c.charName)}</a>`).join(', ')||'<span class="mute">–</span>'}</td></tr>`}).join('')}</tbody></table><small class="mute">Filled resources are ones you are extracting now.</small></div>
+${cols.length?`<div class="mhd" style="align-items:center"><h2>Skyhook links</h2><div class="seg"><button data-un="0" class="${sy.un?'':'on'}">All (${cols.length})</button><button data-un="1" class="${sy.un?'on':''}">Not linked (${free.length})</button></div></div>
+<div class="cgrid">${(sy.un?free:cols).map(p=>{const h=hookOf(p),st=Object.entries(hookStock(p)),r=srv.raids?.[p.id],on=r&&r[1]>Date.now();return`<div class="cc"><div class="cch">${globe(p,analyze(p),48)}<div><b>${esc(p.name)}</b><div class="mute">${esc(ttl(p.type))} · ${esc(p.charName)}</div></div></div>
+<div style="padding:12px;flex:1">${h?(st.length?st.map(([n,q])=>`<div class="sk"><span>${iname(n)}</span><b>${fmt(q)}</b></div>`).join(''):'<span class="mute">Linked, nothing inside.</span>'):'<b class="warn">Not linked</b><div class="mute">Choose which stored goods are in this planet\'s skyhook.</div>'}${on?`<div class="${r[0]<=Date.now()?'bad':'warn'}" style="margin-top:6px">${r[0]<=Date.now()?'Raidable until '+when(r[1]):'Raid window '+when(r[0])}</div>`:''}</div>
+<div class="ccf">${h?.by==='name'?'<span class="mute">Matched by name</span>':`<button class="btn sm" style="width:100%" data-lk="${p.id}">${h?'Change link':'Find and link'}</button>`}</div></div>`}).join('')||'<div class="mute">Everything here is linked.</div>'}</div>`:'<p class="mute">You have no colonies in this system.</p>'}`:'<div class="card mute">Type a system name to see its planets and what they hold.</div>'}`;
+const mark=()=>{const w=[...new Set([...sy.lock,...(sy.hov?[sy.hov]:[])])];el.querySelectorAll('[data-res]').forEach(b=>b.classList.toggle('on',w.includes(b.dataset.res)));el.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',w.includes(b.dataset.r)));el.querySelectorAll('[data-row]').forEach(r=>r.classList.toggle('dimr',w.length>0&&!w.every(x=>hasRes(x,r.dataset.row))))};
+$('#syf').onsubmit=e=>{e.preventDefault();openSystem($('#syq').value)};el.querySelectorAll('[data-sy]').forEach(b=>b.onclick=()=>openSystem(b.dataset.sy));el.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{sy.un=b.dataset.un==='1';renderSystems()});el.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>openHook(+b.dataset.lk));
+el.querySelectorAll('[data-res]').forEach(b=>{b.onmouseenter=()=>{sy.hov=b.dataset.res;mark()};b.onmouseleave=()=>{sy.hov='';mark()};b.onclick=()=>{const r=b.dataset.res;sy.lock=sy.lock.includes(r)?sy.lock.filter(x=>x!==r):[...sy.lock,r];sy.hov='';renderSystems()}});const x=$('#syx');if(x)x.onclick=()=>{sy.lock=[];renderSystems()};mark()}
 
 /* ---------- wiring ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
