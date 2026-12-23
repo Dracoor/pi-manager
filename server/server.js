@@ -1,0 +1,199 @@
+'use strict';
+/* PI Manager server: EVE logins, scheduled refresh, SQLite history, Discord alerts. No npm dependencies. */
+const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const{DatabaseSync}=require('node:sqlite');
+const core=require(process.env.CORE||path.join(__dirname,'core.js'));
+const{ITEMS,BYID,analyze,simPlanet,money}=core;
+const ESI=process.env.ESI_BASE||'https://esi.evetech.net/latest',SSO=process.env.SSO_BASE||'https://login.eveonline.com/v2/oauth';
+const DBFILE=process.env.DB||'/config/pi-manager.db',PORT=+(process.env.PORT||3000);
+const UA='PI-Manager/2 (+https://github.com/Dracoor/pi-manager)';
+const MIN=6e4,HOUR=36e5,DAY=864e5;
+const SKILL_IDS=new Set([2505,2495,2406,2403,13279,33467,16622,3446]);
+const S_REQ=['esi-planets.manage_planets.v1','esi-skills.read_skills.v1','esi-assets.read_assets.v1','esi-universe.read_structures.v1'];
+const S_OPT={orders:'esi-markets.read_character_orders.v1',wallet:'esi-wallet.read_character_wallet.v1',structure:'esi-markets.structure_markets.v1'};
+const log=(...a)=>console.log(new Date().toISOString(),...a);
+
+/* ---------- database ---------- */
+fs.mkdirSync(path.dirname(DBFILE),{recursive:true});
+const db=new DatabaseSync(DBFILE);try{fs.chmodSync(DBFILE,0o600)}catch{}
+// DELETE journal, not WAL: WAL needs shared memory, which Unraid user shares do not handle reliably
+db.exec(`PRAGMA journal_mode=DELETE;PRAGMA synchronous=FULL;
+CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS chars(id INTEGER PRIMARY KEY,name TEXT NOT NULL,refresh TEXT,access TEXT,exp INTEGER DEFAULT 0,scopes TEXT DEFAULT '',bad INTEGER DEFAULT 0,ord INTEGER);
+CREATE TABLE IF NOT EXISTS tx(id INTEGER PRIMARY KEY,char INTEGER NOT NULL,at INTEGER NOT NULL,type INTEGER NOT NULL,qty INTEGER NOT NULL,price REAL NOT NULL,buy INTEGER NOT NULL,loc INTEGER);
+CREATE INDEX IF NOT EXISTS tx_at ON tx(at);
+CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,char INTEGER NOT NULL,type INTEGER NOT NULL,price REAL NOT NULL,remain INTEGER,total INTEGER,issued INTEGER,days INTEGER,loc INTEGER,buy INTEGER);
+CREATE TABLE IF NOT EXISTS daily(day TEXT NOT NULL,char INTEGER NOT NULL,net REAL,gross REAL,PRIMARY KEY(day,char));
+CREATE TABLE IF NOT EXISTS sprice(at INTEGER NOT NULL,type INTEGER NOT NULL,sell REAL,buy REAL,sellvol INTEGER,buyvol INTEGER,PRIMARY KEY(type,at));
+CREATE TABLE IF NOT EXISTS alerts(k TEXT PRIMARY KEY,at INTEGER NOT NULL,txt TEXT);`);
+const q={};const sql=s=>q[s]||(q[s]=db.prepare(s));
+const kv={get(k,d){const r=sql('SELECT v FROM kv WHERE k=?').get(k);return r?JSON.parse(r.v):d},set(k,v){sql('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,JSON.stringify(v))}};
+function txn(f){db.exec('BEGIN');try{f();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
+
+const DEF={clientId:'',callback:'',hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},
+alertStop:true,alertSoon:true,alertStore:true,alertHours:2};
+let cfg={...DEF,...kv.get('cfg',{})},data=kv.get('data',{planets:[],skills:{},sync:{},info:{},assets:{},at:null}),prices=kv.get('prices',{regionName:'',at:null,p:{}}),names=kv.get('names',{}),book=kv.get('book',null);
+for(const y of Object.values(data.sync||{}))delete y.busy;
+let rev=Date.now(),busy='',lastErr=[],jobs=Promise.resolve();const bump=()=>{rev=Math.max(rev+1,Date.now())};
+const chars=()=>sql('SELECT * FROM chars ORDER BY ord,id').all();
+const has=(c,s)=>(c.scopes||'').split(' ').includes(s);
+const ctx=()=>({cfg,data,prices,chars:chars()});
+
+/* ---------- EVE ---------- */
+const b64u=b=>Buffer.from(b).toString('base64url'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const jwt=t=>JSON.parse(Buffer.from(t.split('.')[1],'base64url').toString());
+async function token(body){const r=await fetch(SSO+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':UA},body:new URLSearchParams(body),signal:AbortSignal.timeout(30000)});
+const t=await r.text();if(!r.ok){const e=new Error('EVE login '+r.status+' '+t.slice(0,200));e.status=r.status;e.grant=/invalid_grant/.test(t);throw e}return JSON.parse(t)}
+const locks=new Map();
+function access(id){if(locks.has(id))return locks.get(id);
+const p=(async()=>{const c=sql('SELECT * FROM chars WHERE id=?').get(id);if(!c)throw new Error('Character removed');if(c.bad)throw new Error('Login expired: log this character in again');
+if(c.access&&c.exp>Date.now())return c.access;
+try{const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});
+sql('UPDATE chars SET access=?,refresh=?,exp=? WHERE id=?').run(t.access_token,t.refresh_token||c.refresh,Date.now()+t.expires_in*1000-60000,id);return t.access_token}
+catch(e){if(e.grant){sql('UPDATE chars SET bad=1 WHERE id=?').run(id);bump();throw new Error('Login expired: log this character in again')}throw e}})().finally(()=>locks.delete(id));
+locks.set(id,p);return p}
+let pauseUntil=0;
+async function esiR(p,cid,opt={}){for(let n=0;;n++){if(pauseUntil>Date.now())await sleep(pauseUntil-Date.now());
+const h={'User-Agent':UA,...(opt.headers||{})};if(cid)h.Authorization='Bearer '+await access(cid);let r;
+try{r=await fetch(ESI+p+(p.includes('?')?'&':'?')+'datasource=tranquility',{...opt,headers:h,signal:AbortSignal.timeout(30000)})}catch(e){if(n<2){await sleep(1500*(n+1));continue}throw new Error('EVE not reachable ('+(e.cause?.code||e.name)+')')}
+const left=+(r.headers.get('x-esi-error-limit-remain')??100);if(left<10)pauseUntil=Date.now()+1000*(+(r.headers.get('x-esi-error-limit-reset'))||60);
+if(r.ok)return r;
+if(r.status===420||r.status===429){pauseUntil=Date.now()+1000*Math.min(120,+(r.headers.get('retry-after')||r.headers.get('x-esi-error-limit-reset'))||60);if(n<2)continue}
+if(r.status>=500&&n<2){await sleep(2000*(n+1));continue}
+const e=new Error(p.split('?')[0]+' '+r.status);e.status=r.status;throw e}}
+const esi=async(p,c,o)=>(await esiR(p,c,o)).json();
+async function pages(p,cid){const r=await esiR(p+'?page=1',cid),n=Math.min(500,+(r.headers.get('x-pages')||1)),out=[await r.json()];let i=2;
+await Promise.all(Array.from({length:6},async()=>{while(i<=n){const k=i++;try{out.push(await esi(p+'?page='+k,cid))}catch(e){if(e.status!==404)throw e}}}));return out.flat()}
+async function nm(kind,id){const k=kind+id;if(names[k])return names[k];const o=await esi(`/universe/${kind}/${id}/`);return names[k]=kind==='schematics'?{n:o.schematic_name,c:o.cycle_time}:o.name}
+async function org(kind,id){const k=kind+id;return names[k]||(names[k]=(await esi(`/${kind}/${id}/`)).name)}
+async function locName(id,cid){const k='loc'+id;if(names[k]&&!names[k].x)return;
+try{if(id>=1e12){const o=await esi(`/universe/structures/${id}/`,cid);names[k]={n:o.name,s:o.solar_system_id}}
+else if(id>=6e7&&id<6.4e7){const o=await esi(`/universe/stations/${id}/`);names[k]={n:o.name,s:o.system_id}}
+else if(id>=3e7&&id<3.3e7)names[k]={n:'In space',s:id};else names[k]={n:'Unknown location',s:null}}
+catch(e){if(e.status===403||e.status===404)names[k]={n:'Unknown structure (no docking access)',s:null,x:Date.now()};return}
+const s=names[k].s;if(s&&!names['sys'+s])try{names['sys'+s]=(await esi(`/universe/systems/${s}/`)).name}catch{}}
+
+/* ---------- refresh ---------- */
+async function readAssets(c){const all=await pages(`/characters/${c.id}/assets/`,c.id),by=new Map(all.map(a=>[a.item_id,a]));
+const root=a=>{let x=a,g=0;while(x.location_type==='item'&&by.has(x.location_id)&&g++<10)x=by.get(x.location_id);return x};
+const out=[];for(const a of all){const it=BYID[a.type_id];if(!it)continue;const r=root(a);out.push({n:it.n,q:a.quantity,loc:r.location_id,lt:r.location_type,flag:a.location_flag})}
+for(const id of new Set(out.map(o=>o.loc)))if(!(names['loc'+id]?.x>Date.now()-DAY))await locName(id,c.id);return out}
+async function readChar(c){
+try{const p=await esi(`/characters/${c.id}/`);data.info[c.id]={corp:await org('corporations',p.corporation_id),al:p.alliance_id?await org('alliances',p.alliance_id):''}}catch{}
+const s=await esi(`/characters/${c.id}/skills/`,c.id),sk={};for(const k of s.skills)if(SKILL_IDS.has(k.skill_id))sk[k.skill_id]=k.active_skill_level;
+const pl=[];for(const p of await esi(`/characters/${c.id}/planets/`,c.id)){const d=await esi(`/characters/${c.id}/planets/${p.planet_id}/`,c.id),pins=[];
+for(const pin of d.pins){const o={type_id:pin.type_id,contents:pin.contents||[]};
+if(pin.extractor_details){o.ex=pin.extractor_details;o.install=pin.install_time;o.expiry=pin.expiry_time;o.lcs=pin.last_cycle_start}
+else{const sid=pin.schematic_id||pin.factory_details?.schematic_id;if(sid){o.s=await nm('schematics',sid);o.lcs=pin.last_cycle_start}else o.t=await nm('types',pin.type_id)}pins.push(o)}
+pl.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins})}
+const notes=[];
+if(has(c,S_REQ[2]))try{data.assets[c.id]=await readAssets(c)}catch(e){notes.push('Assets: '+e.message)}else notes.push('Assets need a new login');
+if(has(c,S_OPT.wallet))try{await readWallet(c)}catch(e){notes.push('Sales: '+e.message)}
+if(has(c,S_OPT.orders))try{await readOrders(c)}catch(e){notes.push('Orders: '+e.message)}
+if(!sql('SELECT 1 FROM chars WHERE id=?').get(c.id))return null; // removed meanwhile
+data.skills[c.id]=sk;data.planets=[...data.planets.filter(p=>p.char!==c.id),...pl];return notes}
+async function readWallet(c){let from=null;const ins=sql('INSERT OR IGNORE INTO tx(id,char,at,type,qty,price,buy,loc) VALUES(?,?,?,?,?,?,?,?)');
+const mark='walletTo'+c.id,known=kv.get(mark,0);let top=known;
+for(let g=0;g<40;g++){const r=await esi(`/characters/${c.id}/wallet/transactions/${from?'?from_id='+from:''}`,c.id);if(!r.length)break;
+txn(()=>{for(const t of r)if(BYID[t.type_id])ins.run(t.transaction_id,c.id,Date.parse(t.date),t.type_id,t.quantity,t.unit_price,t.is_buy?1:0,t.location_id)});
+for(const t of r)top=Math.max(top,t.transaction_id);const lo=Math.min(...r.map(t=>t.transaction_id));if(lo<=known||lo===from)break;from=lo}
+kv.set(mark,top)}
+async function readOrders(c){const r=await esi(`/characters/${c.id}/orders/`,c.id);
+txn(()=>{sql('DELETE FROM orders WHERE char=?').run(c.id);for(const o of r)if(BYID[o.type_id])sql('INSERT OR REPLACE INTO orders VALUES(?,?,?,?,?,?,?,?,?,?)').run(o.order_id,c.id,o.type_id,o.price,o.volume_remain,o.volume_total,Date.parse(o.issued),o.duration,o.location_id,o.is_buy_order?1:0)});
+for(const id of new Set(r.filter(o=>BYID[o.type_id]).map(o=>o.location_id)))if(!(names['loc'+id]?.x>Date.now()-DAY))await locName(id,c.id)}
+const saveData=()=>{kv.set('data',data);kv.set('names',names);bump()};
+const run=(label,f)=>{const p=jobs.then(async()=>{busy=label;bump();try{await f()}catch(e){log(label,e.message);lastErr.push({at:Date.now(),t:label+': '+e.message})}finally{busy='';lastErr=lastErr.slice(-10);bump()}});jobs=p;return p};
+async function refresh(only){const l=chars().filter(c=>!only||only.includes(c.id));if(!l.length)return;
+for(const c of l){busy='Reading '+c.name;const old=data.sync[c.id];data.sync[c.id]={at:old?.at,busy:1};bump();
+try{const notes=await readChar(c);if(notes)data.sync[c.id]={at:new Date().toISOString(),...(notes.length?{note:notes.join('; ')}:{})};else delete data.sync[c.id]}
+catch(e){data.sync[c.id]={at:old?.at,err:e.message};lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
+const o=chars().map(x=>x.id);data.planets=data.planets.filter(p=>o.includes(p.char)).sort((a,b)=>o.indexOf(a.char)-o.indexOf(b.char));saveData()}
+if(!only||!data.at)data.at=new Date().toISOString();saveData();await loadPrices();saveDaily();await alertsCheck()}
+async function loadPrices(){busy='Loading prices';bump();
+const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([cfg.hub])}),sys=ids.systems?.[0];if(!sys)throw new Error('System "'+cfg.hub+'" not found');
+const s=await esi(`/universe/systems/${sys.id}/`),con=await esi(`/universe/constellations/${s.constellation_id}/`),reg=await esi(`/universe/regions/${con.region_id}/`),p={},all=Object.keys(ITEMS);let i=0;
+await Promise.all(Array.from({length:6},async()=>{while(i<all.length){const n=all[i++];try{const h=await esi(`/markets/${con.region_id}/history/?type_id=${ITEMS[n].id}`);let v=0,w=0,v30=0;
+for(const x of h){const t=Date.parse(x.date);if(t>Date.now()-7*DAY){v+=x.volume;w+=x.average*x.volume}if(t>Date.now()-30*DAY)v30+=x.volume}p[n]={price:v?w/v:(h.at(-1)?.average||0),vol30:v30/30}}catch(e){if(prices.regionId===con.region_id&&prices.p[n])p[n]=prices.p[n]}}}));
+if(prices.systemId!==sys.id){book=null;kv.set('book',null)}
+prices={regionName:reg.name,regionId:con.region_id,systemId:sys.id,at:new Date().toISOString(),p};kv.set('prices',prices);bump()}
+function saveDaily(){const C=ctx(),day=new Date().toISOString().slice(0,10),by={};for(const p of data.planets){const m=money(C,p,analyze(p),1),o=by[p.char]||(by[p.char]={n:0,g:0});o.n+=m.net;o.g+=m.gross}
+if(!Object.keys(prices.p).length)return;for(const[c,o]of Object.entries(by))sql('INSERT OR REPLACE INTO daily VALUES(?,?,?,?)').run(day,+c,o.n,o.g)}
+/* home structure order book (EVE hides structure sell orders from the public market) */
+async function loadBook(){if(!prices.regionId)return;const cs=chars().filter(c=>!c.bad&&has(c,S_OPT.structure));if(!cs.length)return;
+let st=kv.get('struct',null);if(!st||st.sys!==prices.systemId||Date.now()-st.at>7*DAY){const cnt={};
+for(const n of['Robotics','Superconductors','Coolant','Water','Mechanical Parts','Consumer Electronics','Enriched Uranium','Toxic Metals']){const it=ITEMS[n];if(!it)continue;for(const o of await esi(`/markets/${prices.regionId}/orders/?type_id=${it.id}&order_type=all`))if(o.system_id===prices.systemId&&o.location_id>=1e12)cnt[o.location_id]=(cnt[o.location_id]||0)+1}
+const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(top){st={id:+top[0],sys:prices.systemId,at:Date.now()};kv.set('struct',st)}else if(!st||st.sys!==prices.systemId)return}
+let all,err;for(const c of cs)try{all=await pages(`/markets/structures/${st.id}/`,c.id);await locName(st.id,c.id);break}catch(e){err=e}
+if(!all)throw err;const by={};for(const o of all){if(!BYID[o.type_id])continue;const b=by[o.type_id]||(by[o.type_id]={s:[],b:[]});(o.is_buy_order?b.b:b.s).push([o.price,o.volume_remain,o.order_id])}
+const at=Date.now(),sum=l=>l.reduce((a,x)=>a+x[1],0);txn(()=>{for(const[t,b]of Object.entries(by)){b.s.sort((x,y)=>x[0]-y[0]);b.b.sort((x,y)=>y[0]-x[0]);sql('INSERT OR REPLACE INTO sprice VALUES(?,?,?,?,?,?)').run(at,+t,b.s[0]?.[0]??null,b.b[0]?.[0]??null,sum(b.s),sum(b.b))}});
+book={at,id:st.id,o:by};kv.set('book',book);kv.set('names',names);bump()}
+
+/* ---------- alerts ---------- */
+async function discord(lines,title){const u=kv.get('webhook','');if(!u)return false;const parts=[];let cur='**'+title+'**';for(const l of lines){if(cur.length+l.length>1800){parts.push(cur);cur=''}cur+='\n'+l}parts.push(cur);
+for(const c of parts){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'PI Manager',content:c,allowed_mentions:{parse:[]}}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('Discord answered '+r.status)}return true}
+function findAlerts(){const now=Date.now(),H=Math.max(.5,+cfg.alertHours||2)*HOUR,out=[],rel=t=>`<t:${Math.floor(t/1000)}:R>`;
+for(const c of chars())if(c.bad)out.push(['login:'+c.id+':'+c.exp,`🔑 **${c.name}** needs to log in again`]);
+for(const p of data.planets){const a=analyze(p);for(const e of a.ex){const k=p.id+':'+p.char+':'+e.prod+':'+e.exp;
+if(e.left<=0){if(cfg.alertStop)out.push(['stop:'+k,`🔴 **${p.name}** (${p.charName}): ${e.prod} extractor stopped ${rel(e.exp)}`])}
+else if(e.left<H&&cfg.alertSoon)out.push(['soon:'+k,`🟠 **${p.name}** (${p.charName}): ${e.prod} extractor stops ${rel(e.exp)}`])}
+if(cfg.alertStore&&a.cap){p._cap=a.cap;const S=simPlanet(p);delete p._cap;if(S.over&&S.over<now+H)out.push(['full:'+p.id+':'+p.char+':'+p.last,`📦 **${p.name}** (${p.charName}): storage ${S.over<=now+MIN?'is probably full':'fills '+rel(S.over)}`])}}return out}
+let alerting=false;
+async function alertsCheck(){if(alerting||!kv.get('webhook',''))return;alerting=true;try{const fresh=findAlerts().filter(([k])=>!sql('SELECT 1 FROM alerts WHERE k=?').get(k));if(!fresh.length)return;
+await discord(fresh.map(x=>x[1]),'PI Manager');for(const[k,t]of fresh)sql('INSERT OR REPLACE INTO alerts VALUES(?,?,?)').run(k,Date.now(),t);bump()}
+catch(e){log('alerts',e.message);lastErr.push({at:Date.now(),t:'Discord: '+e.message})}finally{alerting=false}}
+
+/* ---------- schedule ---------- */
+let nextAll=0,nextBook=0;
+function tickJobs(){const now=Date.now();if(!chars().length||!cfg.clientId)return;
+if(cfg.auto&&now>=nextAll){nextAll=now+30*MIN;run('Refresh',()=>refresh())}
+if(cfg.auto&&now>=nextBook&&prices.regionId){nextBook=now+HOUR;run(cfg.hub+' market',loadBook)}}
+function prune(){const n=Date.now();sql('DELETE FROM alerts WHERE at<?').run(n-90*DAY);
+sql('DELETE FROM sprice WHERE at<? AND at NOT IN (SELECT MAX(at) FROM sprice GROUP BY type,at/86400000)').run(n-60*DAY)}
+
+/* ---------- API ---------- */
+const pend=new Map();
+const pub=c=>({id:c.id,name:c.name,bad:!!c.bad,scopes:Object.fromEntries([['base',S_REQ.every(s=>has(c,s))],...Object.entries(S_OPT).map(([k,s])=>[k,has(c,s)])])});
+const status=()=>({rev,busy,at:data.at,errors:lastErr,next:cfg.auto?nextAll:null});
+const state=()=>({...status(),cfg,chars:chars().map(pub),data,prices,names,hasWebhook:!!kv.get('webhook',''),alerts:sql('SELECT at,txt FROM alerts ORDER BY at DESC LIMIT 20').all(),bookAt:book?.at||null,bookName:book?names['loc'+book.id]?.n||null:null});
+function sales(){const orders=sql('SELECT * FROM orders ORDER BY issued DESC').all(),mine=new Set(orders.map(o=>o.id));
+for(const o of orders){const b=book&&book.id===o.loc?book.o[o.type]:null;if(b&&!o.buy){const l=b.s.find(x=>!mine.has(x[2]));o.low=l?l[0]:null;o.checked=true}}
+return{tx:sql('SELECT * FROM tx WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY),orders,daily:sql('SELECT * FROM daily ORDER BY day').all()}}
+function wipe(id,what){if(what!=='orders'){sql('DELETE FROM tx WHERE char=?').run(id);sql('DELETE FROM kv WHERE k=?').run('walletTo'+id)}if(what!=='wallet')sql('DELETE FROM orders WHERE char=?').run(id)}
+const bad=(m,s=400)=>{const e=new Error(m);e.http=s;throw e};
+const R={
+'GET /api/health':()=>{sql('SELECT 1').get();return{ok:true}},
+'GET /api/status':status,'GET /api/state':state,'GET /api/sales':sales,
+'GET /api/book':u=>{const t=+u.searchParams.get('type'),b=book?.o[t];return{at:book?.at||null,has:!!book,sells:b?.s||[],buys:b?.b||[],hist:sql('SELECT at,sell,buy FROM sprice WHERE type=? ORDER BY at').all(t)}},
+'POST /api/cfg':(u,b)=>{const hub=cfg.hub;for(const[k,v]of Object.entries(b)){if(!(k in DEF))continue;const d=DEF[k];
+if(typeof d==='number'){if(!Number.isFinite(+v))bad('Not a number: '+k);cfg[k]=+v}else if(typeof d==='boolean')cfg[k]=!!v;else if(typeof d==='string')cfg[k]=String(v).trim().slice(0,300);else if(v&&typeof v==='object'&&!Array.isArray(v))cfg[k]=v}
+kv.set('cfg',cfg);bump();if(cfg.hub!==hub)run('Prices',async()=>{await loadPrices();nextBook=0});return{ok:true}},
+'POST /api/login':(u,b)=>{if(!cfg.clientId)bad('Enter your EVE Client ID in Settings first');const v=b64u(crypto.randomBytes(32)),st=b64u(crypto.randomBytes(16)),opt=Object.keys(S_OPT).filter(k=>b.optional?.includes(k));
+for(const[k,p]of pend)if(p.t<Date.now()-15*MIN)pend.delete(k);pend.set(st,{v,t:Date.now()});
+if(!cfg.callback){cfg.callback=String(b.callback||'');kv.set('cfg',cfg)}
+return{url:SSO+'/authorize?'+new URLSearchParams({response_type:'code',redirect_uri:cfg.callback,client_id:cfg.clientId,scope:[...S_REQ,...opt.map(k=>S_OPT[k])].join(' '),code_challenge:b64u(crypto.createHash('sha256').update(v).digest()),code_challenge_method:'S256',state:st})}},
+'POST /api/callback':async(u,b)=>{const p=pend.get(b.state);if(!p)bad('Login expired or did not start here. Try again.');pend.delete(b.state);
+const t=await token({grant_type:'authorization_code',code:String(b.code),client_id:cfg.clientId,code_verifier:p.v}),id=addChar(t);run('Refresh',()=>refresh([id])).then(()=>{nextBook=0});return{ok:true,name:jwt(t.access_token).name}},
+'POST /api/import':async(u,b)=>{if(chars().length||kv.get('imported',false))return{ok:false};const l=Array.isArray(b.chars)?b.chars:[];
+if(b.cfg)for(const k of Object.keys(DEF))if(b.cfg[k]!==undefined&&b.cfg[k]!==null&&typeof b.cfg[k]===typeof DEF[k])cfg[k]=b.cfg[k];kv.set('cfg',cfg);
+let n=0;for(const c of l)if(c.refresh)try{const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});t.refresh_token=t.refresh_token||c.refresh;addChar(t);n++}catch(e){lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
+if(n||!l.length)kv.set('imported',true);if(n){nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh())}bump();return{ok:true,moved:n}},
+'POST /api/remove':async(u,b)=>{const id=+b.id,c=sql('SELECT * FROM chars WHERE id=?').get(id);if(!c)return{ok:true};
+sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets'])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
+if(c.refresh)fetch(SSO+'/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token_type_hint:'refresh_token',token:c.refresh,client_id:cfg.clientId}),signal:AbortSignal.timeout(15000)}).catch(()=>{});return{ok:true}},
+'POST /api/refresh':(u,b)=>{if(busy)return{ok:true};const only=Array.isArray(b.only)?b.only.map(Number):null;if(!only)nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh(only));if(!only&&!(book?.at>Date.now()-5*MIN))run(cfg.hub+' market',loadBook);return{ok:true}},
+'POST /api/prices':()=>{run('Prices',loadPrices);return{ok:true}},
+'POST /api/webhook':async(u,b)=>{const w=String(b.url||'').trim();if(!w){kv.set('webhook','');bump();return{ok:true}}
+if(!(process.env.TEST_HOOK&&w.startsWith(process.env.TEST_HOOK))&&!/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(w))bad('That is not a Discord webhook address');kv.set('webhook',w);bump();return{ok:true}},
+'POST /api/webhook-test':async()=>{if(!await discord(['Test message. Alerts are working.'],'PI Manager'))bad('Save a webhook address first');return{ok:true}}};
+function addChar(t){const j=jwt(t.access_token),id=+String(j.sub).split(':')[2],sc=[].concat(j.scp||[]).join(' ');if(!id)bad('EVE sent no character');
+sql('INSERT INTO chars(id,name,refresh,access,exp,scopes,bad,ord) VALUES(?,?,?,?,?,?,0,(SELECT COALESCE(MAX(ord),0)+1 FROM chars)) ON CONFLICT(id) DO UPDATE SET name=excluded.name,refresh=excluded.refresh,access=excluded.access,exp=excluded.exp,scopes=excluded.scopes,bad=0').run(id,j.name,t.refresh_token,t.access_token,Date.now()+t.expires_in*1000-60000,sc);
+if(!sc.includes(S_OPT.wallet))wipe(id,'wallet');if(!sc.includes(S_OPT.orders))wipe(id,'orders');for(const k of Object.keys(names))if(names[k]?.x)delete names[k];bump();return id}
+const srv=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://x'),send=(s,o)=>{res.writeHead(s,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
+try{const f=R[req.method+' '+u.pathname];if(!f)return send(404,{error:'Not found'});let b={};
+if(req.method==='POST'){if(req.headers['x-pi']!=='1')return send(403,{error:'Forbidden'}); // custom header blocks cross-site posts
+let n=0;const l=[];for await(const c of req){n+=c.length;if(n>1e6)return send(413,{error:'Too large'});l.push(c)}if(n)try{b=JSON.parse(Buffer.concat(l).toString())||{}}catch{return send(400,{error:'Bad JSON'})}}
+send(200,await f(u,b))}catch(e){if(!e.http)log(req.method,u.pathname,e.message);send(e.http||502,{error:e.message})}});
+srv.listen(PORT,process.env.BIND||'127.0.0.1',()=>log('PI Manager server on',srv.address().port,'database',DBFILE));
+nextAll=data.at?Math.max(Date.now()+5000,Date.parse(data.at)+30*MIN):0;prune();
+setInterval(tickJobs,+(process.env.TICK||15000));setInterval(()=>{alertsCheck()},5*MIN);setInterval(prune,DAY);
+for(const s of['SIGTERM','SIGINT'])process.on(s,()=>{srv.close();db.close();process.exit(0)});

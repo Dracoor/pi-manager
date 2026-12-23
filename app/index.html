@@ -102,6 +102,9 @@ ol li,ul li{margin:4px 0}
 .tn rect{fill:#141a20;stroke:var(--line)}.tn text{fill:var(--mute);font-size:12px;pointer-events:none}.tn{cursor:pointer}.tn:hover rect{stroke:var(--acc)}
 .tn.mine rect{stroke:var(--warn);stroke-width:1.5}.tn.mine text{fill:var(--ink)}.tn.hl rect{fill:#12302e;stroke:#6fe0b8}.tn.up rect{fill:#13243a;stroke:#7fb3ff}.tn.hl text{fill:#fff;font-weight:600}.tn.pin rect{fill:#1a3a4a;stroke:#fff;stroke-width:1.5}
 .tree path{fill:none;stroke-width:1.6}.tree .eu{stroke:#7fb3ff;opacity:.8}.tree .ed{stroke:#6fe0b8;opacity:.7}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:560px;width:calc(100% - 32px)}dialog::backdrop{background:#000a}
+.sco{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;color:var(--ink)}.sco input{width:auto;margin:4px 0 0}.sco small{display:block}fieldset{border:1px solid var(--line);border-radius:8px;margin:12px 0}legend{color:var(--acc);padding:0 6px}
+.dact{display:flex;justify-content:flex-end;gap:10px}.dot.warnd{background:var(--warn)}.hookrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.hookrow input{flex:1 1 260px}
 </style>
 </head>
 <body>
@@ -115,6 +118,7 @@ ol li,ul li{margin:4px 0}
 <button data-v="tree">PI Tree</button>
 <button data-v="hauling">Hauling</button>
 <button data-v="income">Income</button>
+<button data-v="sales">Sales</button>
 <button data-v="chars">Characters</button>
 <button data-v="settings">Settings</button>
 </nav>
@@ -130,6 +134,7 @@ ol li,ul li{margin:4px 0}
 <section id="v-tree"></section>
 <section id="v-hauling"></section>
 <section id="v-income"></section>
+<section id="v-sales"></section>
 <section id="v-chars"></section>
 <section id="v-settings">
 <h2>Settings</h2>
@@ -146,180 +151,81 @@ ol li,ul li{margin:4px 0}
 <div><label for="haulDays">Hauling window (days)</label><input id="haulDays" type="number" min="1" max="14" step="1"></div>
 </div>
 <button class="btn pri" id="save">Save settings</button> <button class="btn" id="reprice">Refresh prices only</button>
-<div class="card">
-<h3>Setup (one time)</h3>
-<ol>
-<li>Put this file on your server as <code>index.html</code> and open it in a browser. Use that exact address below.</li>
-<li>Go to <code>developers.eveonline.com</code>, sign in, choose <b>Create new application</b>.</li>
-<li>Connection type: <b>Authentication &amp; API Access</b>. Choose the PKCE / no-secret option if offered.</li>
-<li>Scopes: <code>esi-planets.manage_planets.v1</code> and <code>esi-skills.read_skills.v1</code> (both read-only, despite the name of the first).</li>
-<li>Callback URL: the address of this page, e.g. <code id="cbhint"></code></li>
-<li>Copy the <b>Client ID</b> into the field above, save, then go to Characters and add each character.</li>
-</ol>
-<h3>Troubleshooting</h3>
-<ul>
-<li><b>Login loop or "invalid redirect"</b>: the callback here and in your EVE app must match exactly, including <code>http</code>/<code>https</code>, port and trailing slash.</li>
-<li><b>"Failed to fetch" right after logging in</b>: your browser blocked the token request. Serve the page over HTTPS (reverse proxy) or open it as <code>http://localhost</code>, and register that address as the callback.</li>
-<li><b>Planet data looks old</b>: EVE only updates colony data when the planet is opened in the game client. Times shown are worked out from that last snapshot.</li>
-<li>Logins are stored only in this browser (localStorage). Nothing is sent anywhere except EVE's own servers.</li>
-</ul>
-</div>
+<div class="card"><h3>Discord alerts</h3>
+<p class="mute">In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, then paste it here. <span id="hookst"></span></p>
+<div class="hookrow"><input id="hook" type="password" autocomplete="off" placeholder="https://discord.com/api/webhooks/…"><button class="btn pri" id="hooksave">Save webhook</button><button class="btn" id="hooktest">Send test</button></div>
+<label class="sco"><input type="checkbox" id="alertStop"><span>An extractor stopped</span></label>
+<label class="sco"><input type="checkbox" id="alertSoon"><span>An extractor is about to stop</span></label>
+<label class="sco"><input type="checkbox" id="alertStore"><span>Storage is about to fill up (forecast)</span></label>
+<label for="alertHours">Hours of warning</label><input id="alertHours" type="number" min="0.5" step="0.5" style="max-width:120px">
+<p class="mute">Click Save settings above after changing these. Saving a blank webhook turns alerts off.</p>
+<details><summary>Recent alerts</summary><div id="alog" class="mute"></div></details></div>
+<div class="card"><h3>EVE application</h3>
+<p>At <code>developers.eveonline.com</code>, your application needs this callback URL: <code id="cbhint"></code> and these scopes:</p>
+<p><code>esi-planets.manage_planets.v1</code> <code>esi-skills.read_skills.v1</code> <code>esi-assets.read_assets.v1</code> <code>esi-universe.read_structures.v1</code> <code>esi-markets.structure_markets.v1</code> <code>esi-markets.read_character_orders.v1</code> <code>esi-wallet.read_character_wallet.v1</code></p>
+<h3>Good to know</h3><ul>
+<li><b>"Invalid redirect" when logging in</b>: the callback above and in your EVE application must match exactly, including the trailing slash.</li>
+<li><b>"Invalid scope" when logging in</b>: a scope in the list above is missing from your EVE application.</li>
+<li><b>Planet data looks old</b>: EVE only updates a colony when you open it in the game. Everything after that is worked out from that last snapshot.</li>
+<li>Logins, history and settings are stored on your server in <code>/config/pi-manager.db</code>. Anyone on your network can open this page, so do not expose its port to the internet.</li></ul></div>
 </section>
 </main>
+<dialog id="scopes"></dialog>
+<script src="core.js?v=c2de433f"></script>
 <script>
 {
-const ITEMS={"Aqueous Liquids":{"id":2268,"t":0,"v":0.005,"b":5},"Autotrophs":{"id":2305,"t":0,"v":0.005,"b":5},"Base Metals":{"id":2267,"t":0,"v":0.005,"b":5},"Carbon Compounds":{"id":2288,"t":0,"v":0.005,"b":5},"Complex Organisms":{"id":2287,"t":0,"v":0.005,"b":5},"Felsic Magma":{"id":2307,"t":0,"v":0.005,"b":5},"Heavy Metals":{"id":2272,"t":0,"v":0.005,"b":5},"Ionic Solutions":{"id":2309,"t":0,"v":0.005,"b":5},"Microorganisms":{"id":2073,"t":0,"v":0.005,"b":5},"Noble Gas":{"id":2310,"t":0,"v":0.005,"b":5},"Noble Metals":{"id":2270,"t":0,"v":0.005,"b":5},"Non-CS Crystals":{"id":2306,"t":0,"v":0.005,"b":5},"Planktic Colonies":{"id":2286,"t":0,"v":0.005,"b":5},"Reactive Gas":{"id":2311,"t":0,"v":0.005,"b":5},"Suspended Plasma":{"id":2308,"t":0,"v":0.005,"b":5},"Water":{"id":3645,"t":1,"v":0.19,"b":400,"in":[["Aqueous Liquids",3000]],"o":20},"Industrial Fibers":{"id":2397,"t":1,"v":0.19,"b":400,"in":[["Autotrophs",3000]],"o":20},"Reactive Metals":{"id":2398,"t":1,"v":0.19,"b":400,"in":[["Base Metals",3000]],"o":20},"Biofuels":{"id":2396,"t":1,"v":0.19,"b":400,"in":[["Carbon Compounds",3000]],"o":20},"Proteins":{"id":2395,"t":1,"v":0.19,"b":400,"in":[["Complex Organisms",3000]],"o":20},"Silicon":{"id":9828,"t":1,"v":0.19,"b":400,"in":[["Felsic Magma",3000]],"o":20},"Toxic Metals":{"id":2400,"t":1,"v":0.19,"b":400,"in":[["Heavy Metals",3000]],"o":20},"Electrolytes":{"id":2390,"t":1,"v":0.19,"b":400,"in":[["Ionic Solutions",3000]],"o":20},"Bacteria":{"id":2393,"t":1,"v":0.19,"b":400,"in":[["Microorganisms",3000]],"o":20},"Oxygen":{"id":3683,"t":1,"v":0.19,"b":400,"in":[["Noble Gas",3000]],"o":20},"Precious Metals":{"id":2399,"t":1,"v":0.19,"b":400,"in":[["Noble Metals",3000]],"o":20},"Chiral Structures":{"id":2401,"t":1,"v":0.19,"b":400,"in":[["Non-CS Crystals",3000]],"o":20},"Biomass":{"id":3779,"t":1,"v":0.19,"b":400,"in":[["Planktic Colonies",3000]],"o":20},"Oxidizing Compound":{"id":2392,"t":1,"v":0.19,"b":400,"in":[["Reactive Gas",3000]],"o":20},"Plasmoids":{"id":2389,"t":1,"v":0.19,"b":400,"in":[["Suspended Plasma",3000]],"o":20},"Biocells":{"id":2329,"t":2,"v":0.75,"b":7200,"in":[["Biofuels",40],["Precious Metals",40]],"o":5},"Construction Blocks":{"id":3828,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Toxic Metals",40]],"o":5},"Consumer Electronics":{"id":9836,"t":2,"v":0.75,"b":7200,"in":[["Toxic Metals",40],["Chiral Structures",40]],"o":5},"Coolant":{"id":9832,"t":2,"v":0.75,"b":7200,"in":[["Electrolytes",40],["Water",40]],"o":5},"Enriched Uranium":{"id":44,"t":2,"v":0.75,"b":7200,"in":[["Precious Metals",40],["Toxic Metals",40]],"o":5},"Fertilizer":{"id":3693,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Proteins",40]],"o":5},"Genetically Enhanced Livestock":{"id":15317,"t":2,"v":0.75,"b":7200,"in":[["Proteins",40],["Biomass",40]],"o":5},"Livestock":{"id":3725,"t":2,"v":0.75,"b":7200,"in":[["Proteins",40],["Biofuels",40]],"o":5},"Mechanical Parts":{"id":3689,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Precious Metals",40]],"o":5},"Microfiber Shielding":{"id":2327,"t":2,"v":0.75,"b":7200,"in":[["Industrial Fibers",40],["Silicon",40]],"o":5},"Miniature Electronics":{"id":9842,"t":2,"v":0.75,"b":7200,"in":[["Chiral Structures",40],["Silicon",40]],"o":5},"Nanites":{"id":2463,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Reactive Metals",40]],"o":5},"Oxides":{"id":2317,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Oxygen",40]],"o":5},"Polyaramids":{"id":2321,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Industrial Fibers",40]],"o":5},"Polytextiles":{"id":3695,"t":2,"v":0.75,"b":7200,"in":[["Biofuels",40],["Industrial Fibers",40]],"o":5},"Rocket Fuel":{"id":9830,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Electrolytes",40]],"o":5},"Silicate Glass":{"id":3697,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Silicon",40]],"o":5},"Superconductors":{"id":9838,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Water",40]],"o":5},"Supertensile Plastics":{"id":2312,"t":2,"v":0.75,"b":7200,"in":[["Oxygen",40],["Biomass",40]],"o":5},"Synthetic Oil":{"id":3691,"t":2,"v":0.75,"b":7200,"in":[["Electrolytes",40],["Oxygen",40]],"o":5},"Test Cultures":{"id":2319,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Water",40]],"o":5},"Transmitter":{"id":9840,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Chiral Structures",40]],"o":5},"Viral Agent":{"id":3775,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Biomass",40]],"o":5},"Water-Cooled CPU":{"id":2328,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Water",40]],"o":5},"Biotech Research Reports":{"id":2358,"t":3,"v":3.0,"b":60000,"in":[["Nanites",10],["Livestock",10],["Construction Blocks",10]],"o":3},"Camera Drones":{"id":2345,"t":3,"v":3.0,"b":60000,"in":[["Silicate Glass",10],["Rocket Fuel",10]],"o":3},"Condensates":{"id":2344,"t":3,"v":3.0,"b":60000,"in":[["Oxides",10],["Coolant",10]],"o":3},"Cryoprotectant Solution":{"id":2367,"t":3,"v":3.0,"b":60000,"in":[["Test Cultures",10],["Synthetic Oil",10],["Fertilizer",10]],"o":3},"Data Chips":{"id":17392,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Microfiber Shielding",10]],"o":3},"Gel-Matrix Biopaste":{"id":2348,"t":3,"v":3.0,"b":60000,"in":[["Oxides",10],["Biocells",10],["Superconductors",10]],"o":3},"Guidance Systems":{"id":9834,"t":3,"v":3.0,"b":60000,"in":[["Water-Cooled CPU",10],["Transmitter",10]],"o":3},"Hazmat Detection Systems":{"id":2366,"t":3,"v":3.0,"b":60000,"in":[["Polytextiles",10],["Viral Agent",10],["Transmitter",10]],"o":3},"Hermetic Membranes":{"id":2361,"t":3,"v":3.0,"b":60000,"in":[["Polyaramids",10],["Genetically Enhanced Livestock",10]],"o":3},"High-Tech Transmitters":{"id":17898,"t":3,"v":3.0,"b":60000,"in":[["Polyaramids",10],["Transmitter",10]],"o":3},"Industrial Explosives":{"id":2360,"t":3,"v":3.0,"b":60000,"in":[["Fertilizer",10],["Polytextiles",10]],"o":3},"Neocoms":{"id":2354,"t":3,"v":3.0,"b":60000,"in":[["Biocells",10],["Silicate Glass",10]],"o":3},"Nuclear Reactors":{"id":2352,"t":3,"v":3.0,"b":60000,"in":[["Microfiber Shielding",10],["Enriched Uranium",10]],"o":3},"Planetary Vehicles":{"id":9846,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Mechanical Parts",10],["Miniature Electronics",10]],"o":3},"Robotics":{"id":9848,"t":3,"v":3.0,"b":60000,"in":[["Mechanical Parts",10],["Consumer Electronics",10]],"o":3},"Smartfab Units":{"id":2351,"t":3,"v":3.0,"b":60000,"in":[["Construction Blocks",10],["Miniature Electronics",10]],"o":3},"Supercomputers":{"id":2349,"t":3,"v":3.0,"b":60000,"in":[["Water-Cooled CPU",10],["Coolant",10],["Consumer Electronics",10]],"o":3},"Synthetic Synapses":{"id":2346,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Test Cultures",10]],"o":3},"Transcranial Microcontrollers":{"id":12836,"t":3,"v":3.0,"b":60000,"in":[["Biocells",10],["Nanites",10]],"o":3},"Ukomi Superconductors":{"id":17136,"t":3,"v":3.0,"b":60000,"in":[["Synthetic Oil",10],["Superconductors",10]],"o":3},"Vaccines":{"id":28974,"t":3,"v":3.0,"b":60000,"in":[["Livestock",10],["Viral Agent",10]],"o":3},"Broadcast Node":{"id":2867,"t":4,"v":50.0,"b":1200000,"in":[["Neocoms",6],["Data Chips",6],["High-Tech Transmitters",6]],"o":1},"Integrity Response Drones":{"id":2868,"t":4,"v":50.0,"b":1200000,"in":[["Gel-Matrix Biopaste",6],["Hazmat Detection Systems",6],["Planetary Vehicles",6]],"o":1},"Nano-Factory":{"id":2869,"t":4,"v":50.0,"b":1200000,"in":[["Industrial Explosives",6],["Ukomi Superconductors",6],["Reactive Metals",40]],"o":1},"Organic Mortar Applicators":{"id":2870,"t":4,"v":50.0,"b":1200000,"in":[["Condensates",6],["Robotics",6],["Bacteria",40]],"o":1},"Recursive Computing Module":{"id":2871,"t":4,"v":50.0,"b":1200000,"in":[["Synthetic Synapses",6],["Guidance Systems",6],["Transcranial Microcontrollers",6]],"o":1},"Self-Harmonizing Power Core":{"id":2872,"t":4,"v":50.0,"b":1200000,"in":[["Camera Drones",6],["Nuclear Reactors",6],["Hermetic Membranes",6]],"o":1},"Sterile Conduits":{"id":2875,"t":4,"v":50.0,"b":1200000,"in":[["Smartfab Units",6],["Vaccines",6],["Water",40]],"o":1},"Wetware Mainframe":{"id":2876,"t":4,"v":50.0,"b":1200000,"in":[["Supercomputers",6],["Biotech Research Reports",6],["Cryoprotectant Solution",6]],"o":1}};
-const ESI='https://esi.evetech.net/latest',SSO='https://login.eveonline.com/v2/oauth';
-const SCOPES='esi-planets.manage_planets.v1 esi-skills.read_skills.v1 esi-assets.read_assets.v1 esi-universe.read_structures.v1';
+const C=window.PICore,{ITEMS,BYID,dur,cycOut,analyze,simPlanet}=C;
+const ESI='https://esi.evetech.net/latest';
 const SKILLS={2505:'Command Center Upgrades',2495:'Interplanetary Consolidation',2406:'Planetology',2403:'Advanced Planetology',13279:'Remote Sensing',33467:'Customs Code Expertise'};
 const TRADE={16622:'Accounting',3446:'Broker Relations'};
-const BYID={};for(const[n,o]of Object.entries(ITEMS)){o.n=n;BYID[o.id]=o}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{}};
-let cfg={...DEF,...LS.get('pi.cfg',{})};if(cfg.sales===4.5)cfg.sales=7.5;cfg.shipTo=cfg.shipTo||{};if(cfg.seller){for(const c of LS.get('pi.chars',[]))if(c.id!=cfg.seller)cfg.shipTo[c.id]=+cfg.seller;delete cfg.seller}if(cfg.broker===1.5)cfg.broker=11.52;
-let chars=LS.get('pi.chars',[]);
-let data=LS.get('pi.data',{planets:[],skills:{},at:null});
-let prices=LS.get('pi.prices',{regionName:'',at:null,p:{}});
-let names=LS.get('pi.names',{});
+const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},alertStop:true,alertSoon:true,alertStore:true,alertHours:2};
+let cfg={...DEF},cfg0={...DEF},chars=[],data={planets:[],skills:{},at:null},prices={regionName:'',at:null,p:{}},names={},srv={rev:0,busy:'',errors:[]},ready=false;
 let view='overview';
 
 const fmt=n=>Math.round(n||0).toLocaleString();
 const isk=n=>{const a=Math.abs(n);return (a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(0)+'k':fmt(n))};
-const dur=ms=>{if(ms<=0)return'stopped';const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?`${d}d ${h}h`:`${h}h ${m%60}m`};
 const ago=iso=>iso?dur(Date.now()-Date.parse(iso))+' ago':'never';
 function msg(t,err){const d=document.createElement('div');if(err)d.className='e';d.textContent=t;$('#msg').prepend(d);setTimeout(()=>d.remove(),err?20000:8000)}
-function busy(b){$('#refresh').disabled=b;$('#status').textContent=b?'Working…':(data.at?'Data '+ago(data.at):'No data yet')}
 
-/* ---------- PKCE / SSO ---------- */
-const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const ror=(x,n)=>(x>>>n)|(x<<(32-n));
-const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-function sha256js(bytes){let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-const l=bytes.length,bl=((l+9+63)>>6)<<6,m=new Uint8Array(bl);m.set(bytes);m[l]=0x80;const dv=new DataView(m.buffer);dv.setUint32(bl-4,l*8);
-const W=new Uint32Array(64);
-for(let i=0;i<bl;i+=64){for(let t=0;t<16;t++)W[t]=dv.getUint32(i+t*4);
-for(let t=16;t<64;t++){const a=W[t-15],b=W[t-2];W[t]=(W[t-16]+(ror(a,7)^ror(a,18)^(a>>>3))+W[t-7]+(ror(b,17)^ror(b,19)^(b>>>10)))|0}
-let[a,b,c,d,e,f,g,h]=H;
-for(let t=0;t<64;t++){const T1=(h+(ror(e,6)^ror(e,11)^ror(e,25))+((e&f)^(~e&g))+K[t]+W[t])|0,T2=((ror(a,2)^ror(a,13)^ror(a,22))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+T1)|0;d=c;c=b;b=a;a=(T1+T2)|0}
-H=[H[0]+a,H[1]+b,H[2]+c,H[3]+d,H[4]+e,H[5]+f,H[6]+g,H[7]+h].map(x=>x|0)}
-const out=new Uint8Array(32),ov=new DataView(out.buffer);H.forEach((x,i)=>ov.setUint32(i*4,x>>>0));return out}
-async function sha(b){if(crypto.subtle)return new Uint8Array(await crypto.subtle.digest('SHA-256',b));return sha256js(b)}
-
-async function login(){
-if(!cfg.clientId){msg('Enter your EVE Client ID in Settings first.',1);show('settings');return}
-const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(16)));
-sessionStorage.setItem('pi.pkce',JSON.stringify({v,st}));
-const ch=b64u(await sha(new TextEncoder().encode(v)));
-const u=new URL(SSO+'/authorize');
-u.search=new URLSearchParams({response_type:'code',redirect_uri:cfg.callback,client_id:cfg.clientId,scope:SCOPES,code_challenge:ch,code_challenge_method:'S256',state:st});
-location.href=u.toString()}
-async function token(body){const r=await fetch(SSO+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
-if(!r.ok)throw new Error('EVE login '+r.status+' '+(await r.text()).slice(0,200));return r.json()}
-const jwt=t=>JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
-async function handleCallback(){
-const q=new URLSearchParams(location.search);if(!q.get('code'))return false;
-const p=JSON.parse(sessionStorage.getItem('pi.pkce')||'{}');history.replaceState(null,'',location.pathname);
-if(q.get('state')!==p.st){msg('Login failed: state did not match. Try again.',1);return false}
-try{const t=await token({grant_type:'authorization_code',code:q.get('code'),client_id:cfg.clientId,code_verifier:p.v});
-const j=jwt(t.access_token),id=+String(j.sub).split(':')[2];
-chars=chars.filter(c=>c.id!==id);chars.push({id,name:j.name,refresh:t.refresh_token,access:t.access_token,exp:Date.now()+t.expires_in*1000-60000});
-LS.set('pi.chars',chars);msg('Added '+j.name+'.');return true}
-catch(e){msg('Login failed: '+e.message+' (see Settings > Troubleshooting).',1);return false}}
-async function access(c){if(c.access&&c.exp>Date.now())return c.access;
-const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});
-c.access=t.access_token;c.refresh=t.refresh_token||c.refresh;c.exp=Date.now()+t.expires_in*1000-60000;LS.set('pi.chars',chars);return c.access}
-async function esi(path,c,opt={}){const h={...(opt.headers||{})};if(c)h.Authorization='Bearer '+await access(c);
-const r=await fetch(ESI+path+(path.includes('?')?'&':'?')+'datasource=tranquility',{...opt,headers:h});
-if(!r.ok)throw new Error(path.split('?')[0]+' '+r.status);return r.json()}
-async function nm(kind,id){const k=kind+id;if(names[k])return names[k];const o=await esi(`/universe/${kind}/${id}/`);
-names[k]=kind==='schematics'?{n:o.schematic_name,c:o.cycle_time}:o.name;return names[k]}
-
-/* ---------- data refresh ---------- */
+/* ---------- server ---------- */
+async function api(p,body){let r;try{r=await fetch('/api/'+p,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-PI':'1'},body:JSON.stringify(body)})}catch{throw new Error('PI Manager server not reachable')}
+const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Server error '+r.status);return j}
+function saveCfg(){const ch={};for(const k of Object.keys(DEF))if(JSON.stringify(cfg[k])!==JSON.stringify(cfg0[k]))ch[k]=cfg[k];if(!Object.keys(ch).length)return Promise.resolve();
+cfg0=JSON.parse(JSON.stringify(cfg));return api('cfg',ch).catch(e=>msg('Not saved: '+e.message,1))}
+let refreshing=false,errSeen=Date.now(),pollT=null;
+function setStatus(){refreshing=!!srv.busy;$('#refresh').disabled=refreshing;$('#status').textContent=srv.busy?srv.busy+'…':data.at?'Data '+ago(data.at):'No data yet'}
+async function loadState(){const s=await api('state');srv=s;cfg={...DEF,callback:location.origin+location.pathname,...s.cfg};if(!cfg.callback)cfg.callback=location.origin+location.pathname;cfg0=JSON.parse(JSON.stringify(cfg));chars=s.chars;data=s.data;prices=s.prices;names=s.names;ready=true}
+const typing=()=>{const a=document.activeElement;return view==='settings'||$('#scopes').open||!!a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'};
+let stale=false,down=false;
+async function poll(){clearTimeout(pollT);try{const s=await api('status');if(down){down=false;msg('Server connection is back.')}
+for(const e of s.errors)if(e.at>errSeen){errSeen=e.at;msg(e.t,1)}
+if(s.rev!==srv.rev){const was=srv.busy;await loadState();stale=true;sal=null;if(was&&!srv.busy)delete mord[mk.sel]}setStatus();if(stale&&!typing()){stale=false;render()}}
+catch(e){if(!down){down=true;msg(e.message,1)}$('#status').textContent='Server not reachable'}
+pollT=setTimeout(poll,srv.busy?1500:15000)}
 async function refreshAll(only){if(!chars.length){msg('Add a character first.',1);show('chars');return}
-if(refreshing)return;refreshing=true;busy(true);const list0=only?chars.filter(c=>only.includes(c.id)):chars;
-const planets=data.planets.filter(p=>!list0.some(c=>c.id===p.char)),skills={...(data.skills||{})},sync={...(data.sync||{})},info={...(data.info||{})},assets={...(data.assets||{})};
-try{for(const c of list0){$('#status').textContent='Reading '+c.name+'…';sync[c.id]={at:sync[c.id]?.at,busy:1};render0();
-try{try{const pub=await esi(`/characters/${c.id}/`);const corp=await org('corporations',pub.corporation_id),al=pub.alliance_id?await org('alliances',pub.alliance_id):'';info[c.id]={corp,al}}catch{}
-const s=await esi(`/characters/${c.id}/skills/`,c);skills[c.id]={};for(const k of s.skills)if(SKILLS[k.skill_id]||TRADE[k.skill_id])skills[c.id][k.skill_id]=k.active_skill_level;
-const list=await esi(`/characters/${c.id}/planets/`,c);
-for(const p of list){const d=await esi(`/characters/${c.id}/planets/${p.planet_id}/`,c);
-const pins=[];for(const pin of d.pins){const o={type_id:pin.type_id,contents:pin.contents||[]};
-if(pin.extractor_details){o.ex=pin.extractor_details;o.install=pin.install_time;o.expiry=pin.expiry_time;o.lcs=pin.last_cycle_start}
-else{const sid=pin.schematic_id||pin.factory_details?.schematic_id;if(sid){o.s=await nm('schematics',sid);o.lcs=pin.last_cycle_start}else o.t=await nm('types',pin.type_id)}
-pins.push(o)}
-planets.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins})}
-try{assets[c.id]=await readAssets(c)}catch(e){assets[c.id]=assets[c.id]||[];sync[c.id]={note:e.message}}
-sync[c.id]={...(sync[c.id]?.note?{note:sync[c.id].note}:{}),at:new Date().toISOString()}}
-catch(e){sync[c.id]={at:sync[c.id]?.at,err:e.message};for(let i=planets.length-1;i>=0;i--)if(planets[i].char===c.id)planets.splice(i,1);planets.push(...data.planets.filter(p=>p.char===c.id));msg(c.name+': '+e.message,1)}}
-planets.sort((a,b)=>chars.findIndex(c=>c.id===a.char)-chars.findIndex(c=>c.id===b.char));
-data={planets,skills,sync,info,assets,at:new Date().toISOString()};LS.set('pi.data',data);LS.set('pi.names',names);
-await loadPrices();msg('Refreshed '+(only?list0.map(c=>c.name).join(', '):planets.length+' planets')+'.')}
-finally{refreshing=false;busy(false);render()}}
-let refreshing=false;function render0(){if(view==='chars')render()}
-async function org(kind,id){const k=kind+id;if(names[k])return names[k];const o=await esi(`/${kind}/${id}/`);return names[k]=o.name}
-async function readAssets(c){const all=[];for(let pg=1;pg<=50;pg++){let r;try{r=await esi(`/characters/${c.id}/assets/?page=${pg}`,c)}catch(e){if(pg>1&&/ 404$/.test(e.message))break;
-if(/ 40[13]$/.test(e.message))throw new Error('Assets need a new login (log this character in again)');throw e}all.push(...r);if(r.length<1000)break}
-const byItem={};for(const a of all)byItem[a.item_id]=a;
-const root=a=>{let x=a,g=0;while(x.location_type==='item'&&byItem[x.location_id]&&g++<10)x=byItem[x.location_id];return x};
-const out=[];for(const a of all){const it=BYID[a.type_id];if(!it)continue;const r=root(a);out.push({n:it.n,q:a.quantity,loc:r.location_id,lt:r.location_type,flag:a.location_flag})}
-const locs=[...new Set(out.map(o=>o.loc))];for(const id of locs){const k='loc'+id;if(names[k])continue;
-try{if(id>=1e12){const o=await esi(`/universe/structures/${id}/`,c);names[k]={n:o.name,s:o.solar_system_id}}
-else if(id>=6e7&&id<6.4e7){const o=await esi(`/universe/stations/${id}/`);names[k]={n:o.name,s:o.system_id}}
-else if(id>=3e7&&id<3.3e7){names[k]={n:'In space',s:id}}else names[k]={n:'Unknown location',s:null}}
-catch{names[k]={n:'Unknown structure (no docking access)',s:null}}
-const L=names[k];if(L.s&&!names['sys'+L.s])try{names['sys'+L.s]=(await esi(`/universe/systems/${L.s}/`)).name}catch{}}
-return out}
-function acct(cid){return data.skills?.[cid]?.[16622]??0}
-function brokerFee(cid){const v=cfg.brokerBy?.[cid];return v===undefined||v===''||v===null?cfg.broker:+v}
-function salesTax(cid){return cfg.sales*(1-0.11*acct(cid))}
-
-async function loadPrices(){try{$('#status').textContent='Loading prices…';
-const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([cfg.hub])});
-const sys=ids.systems?.[0];if(!sys){msg('System "'+cfg.hub+'" not found.',1);return}
-const s=await esi(`/universe/systems/${sys.id}/`),con=await esi(`/universe/constellations/${s.constellation_id}/`),reg=await esi(`/universe/regions/${con.region_id}/`);
-const need=new Set();for(const p of data.planets)for(const x of analyze(p).products)need.add(x.n);for(const l of Object.values(data.assets||{}))for(const x of l)need.add(x.n);
-const p={},cut=Date.now()-7*864e5;
-await Promise.all([...need].map(async n=>{const it=ITEMS[n];if(!it)return;try{const h=await esi(`/markets/${con.region_id}/history/?type_id=${it.id}`);
-let v=0,w=0;for(const x of h)if(Date.parse(x.date)>cut){v+=x.volume;w+=x.average*x.volume}
-const v30=h.filter(x=>Date.parse(x.date)>Date.now()-30*864e5).reduce((a,x)=>a+x.volume,0);p[n]={price:v?w/v:(h.at(-1)?.average||0),vol30:v30/30}}catch{}}));
-prices={regionName:reg.name,regionId:con.region_id,systemId:sys.id,at:new Date().toISOString(),p};LS.set('pi.prices',prices)}
-catch(e){msg('Prices: '+e.message,1)}}
-
-/* ---------- analysis ---------- */
-function cycOut(base,k,cyc){const w=cyc/900,t=(k+.5)*w,d=base/(1+t*.012),ph=Math.pow(base,.7);
-const s=Math.max((Math.cos(ph+t/12)+Math.cos(ph/2+t*.2)+Math.cos(t*.5))/3,0);return Math.floor(w*d*(1+.8*s))}
-function analyze(p){const now=Date.now(),last=Date.parse(p.last),ex=[],fac={},stor=[],issues=[];
-for(const pin of p.pins){
-if(pin.ex){const d=pin.ex,it=BYID[d.product_type_id],inst=Date.parse(pin.install),exp=Date.parse(pin.expiry);
-let tot=0;const n=d.cycle_time?Math.max(1,Math.round((exp-inst)/1000/d.cycle_time)):0;for(let k=0;k<n;k++)tot+=cycOut(d.qty_per_cycle,k,d.cycle_time);
-const hrs=(exp-inst)/36e5;ex.push({prod:it?.n||'Unknown',heads:d.heads?.length||0,rate:hrs>0?tot/hrs:0,total:tot,exp,inst,left:exp-now,qty:d.qty_per_cycle,cyc:d.cycle_time,n})}
-else if(pin.s){const g=fac[pin.s.n]||(fac[pin.s.n]={name:pin.s.n,count:0,cycle:pin.s.c,stalled:0});g.count++;
-const lc=pin.lcs?Date.parse(pin.lcs):0;if(!lc||last-lc>2*pin.s.c*1000){g.stalled++;g.since=Math.min(g.since||Infinity,lc?lc+pin.s.c*1000:last)}}
-else if(pin.t){const cap=/Launchpad/.test(pin.t)?10000:/Storage/.test(pin.t)?12000:/Command Center/.test(pin.t)?500:0;
-if(cap){let used=0;for(const c of pin.contents)used+=c.amount*(BYID[c.type_id]?.v??0);stor.push({t:pin.t,cap,used,contents:pin.contents,cc:/Command Center/.test(pin.t)})}}}
-const supply={};for(const e of ex)supply[e.prod]=(supply[e.prod]||0)+e.rate;
-const imports=new Set(),groups=Object.values(fac).sort((a,b)=>(ITEMS[a.name]?.t||9)-(ITEMS[b.name]?.t||9));
-const imp={};
-for(const g of groups){const r=ITEMS[g.name];const capC=g.count*3600/g.cycle;g.cap=capC*(r?.o||0);g.run=0;if(!r?.in)continue;
-let poss=Infinity;for(const[i,q]of r.in){if(!(i in supply)){imports.add(i);continue}poss=Math.min(poss,(supply[i]||0)/q)}
-const cyc=Math.min(capC,poss);for(const[i,q]of r.in){if(i in supply)supply[i]-=cyc*q;else imp[i]=(imp[i]||0)+cyc*q}
-supply[g.name]=(supply[g.name]||0)+cyc*r.o;g.run=cyc*r.o;g.util=g.cap?g.run/g.cap:0}
-const products=[],raw=[];for(const[n,v]of Object.entries(supply)){if(v<=.01)continue;const it=ITEMS[n]||{t:0,v:0,b:0};(it.t>=1?products:raw).push({n,rate:v,t:it.t,vol:it.v,base:it.b})}
-products.sort((a,b)=>b.t-a.t||b.rate-a.rate);
-const pads=stor.filter(s=>!s.cc),cap=pads.reduce((a,s)=>a+s.cap,0),used=pads.reduce((a,s)=>a+s.used,0);
-const m3h=[...products,...raw].reduce((a,x)=>a+x.rate*x.vol,0),fullAt=m3h>0&&cap?last+(cap-used)/m3h*36e5:Infinity;
-const minLeft=ex.length?Math.min(...ex.map(e=>e.left)):null;
-for(const e of ex){if(e.left<=0)issues.push([2,`${e.prod} extractor stopped`]);else if(e.left<6*36e5)issues.push([1,`${e.prod} extractor ends in ${dur(e.left)}`])}
-for(const g of groups)if(g.stalled)issues.push([1,`${g.stalled}/${g.count} ${g.name} idle at last snapshot`]);
-if(fullAt<now)issues.push([2,'Storage probably full']);else if(fullAt<now+864e5)issues.push([1,'Storage full in '+dur(fullAt-now)]);
-if(imports.size)issues.push([0,'Needs imports: '+[...imports].join(', ')]);
-const cnt={ecu:ex.length,fac:groups.reduce((t,g)=>t+g.count,0),stall:groups.reduce((t,g)=>t+g.stalled,0),pads:stor.filter(x=>!x.cc).length};
-return{ex,groups,stor,products,raw,cap,used,fullAt,minLeft,issues,imports,imp,cnt}}
-function sellerOf(cid){const t=cfg.shipTo?.[cid];return t&&chars.some(c=>c.id===t)?t:cid}
-function money(p,a,days,who0){let gross=0,tax=0;for(const x of a.products){const q=x.rate*24*days,pr=prices.p[x.n]?.price||0;gross+=q*pr;tax+=q*x.base*cfg.skyhook/100}
-const who=who0??sellerOf(p.char),fees=gross*(salesTax(who)+brokerFee(who))/100;return{gross,tax,fees,net:gross-tax-fees}}
+try{await api('refresh',only?{only}:{});srv.busy='Starting';setStatus();setTimeout(poll,300)}catch(e){msg(e.message,1)}}
+async function esi(path){const r=await fetch(ESI+path+(path.includes('?')?'&':'?')+'datasource=tranquility');if(!r.ok)throw new Error(path.split('?')[0]+' '+r.status);return r.json()}
+const OPT=[['structure','Structure market prices','Reads the order book of your home structure, so list prices are real instead of the region average. One character with docking access is enough.'],
+['orders','Market orders','Reads your open orders: what is listed, how much is left, and whether you have been undercut.'],
+['wallet','Wallet transactions','Records what your PI actually sold for. EVE bundles balance and journal into this permission; PI Manager never requests either.']];
+function openScopes(id){const c=chars.find(x=>x.id===id),d=$('#scopes');if(!cfg.clientId){msg('Enter your EVE Client ID in Settings first.',1);show('settings');return}
+d.innerHTML=`<h3>${c?'Scopes · '+esc(c.name):'Add a character'}</h3><b>Required</b>
+${['Planetary colonies','Character skills','Character assets','Structure names'].map(x=>`<label class="sco"><input type="checkbox" checked disabled><span>${x}</span></label>`).join('')}
+<fieldset><legend>Optional</legend>${OPT.map(([k,l,t])=>`<label class="sco"><input type="checkbox" data-opt="${k}" ${c?.scopes[k]?'checked':''}><span>${l}<small class="mute">${t}</small></span></label>`).join('')}</fieldset>
+<p class="mute">${c?'EVE asks you to pick a character: choose <b>'+esc(c.name)+'</b>. ':''}Turning off orders or wallet deletes those records. All permissions are read-only here.</p>
+<div class="dact"><button class="btn" id="scx">Cancel</button><button class="btn pri" id="scgo">Continue to EVE</button></div>`;
+d.showModal();$('#scx').onclick=()=>d.close();$('#scgo').onclick=async()=>{try{const r=await api('login',{optional:[...d.querySelectorAll('[data-opt]:checked')].map(x=>x.dataset.opt),callback:cfg.callback});location.href=r.url}catch(e){d.close();msg(e.message,1)}}}
+async function handleCallback(){const q=new URLSearchParams(location.search);if(!q.get('code')&&!q.get('error'))return;history.replaceState(null,'',location.pathname);
+if(q.get('error')){msg('EVE login failed: '+(q.get('error_description')||q.get('error')),1);return}
+try{const r=await api('callback',{code:q.get('code'),state:q.get('state')});msg('Logged in '+r.name+'.');view='chars'}catch(e){msg('Login failed: '+e.message,1)}}
+/* one-time move of logins and settings from the browser-only version */
+async function migrate(){const old=LS.get('pi.chars',[]);if(!old.length)return;if(chars.length){for(const k of['chars','data','names','prices','cfg'])localStorage.removeItem('pi.'+k);return}
+const c=LS.get('pi.cfg',{});if(c.sales===4.5)c.sales=7.5;if(c.broker===1.5)c.broker=11.52;msg('Moving your characters and settings to the server…');
+try{const r=await api('import',{cfg:c,chars:old.map(x=>({id:x.id,name:x.name,refresh:x.refresh}))});if(r.moved===old.length){for(const k of['chars','data','names','prices','cfg'])localStorage.removeItem('pi.'+k);msg('Moved '+r.moved+' characters to the server.')}else{if(r.moved)localStorage.removeItem('pi.chars');msg(r.moved+' of '+old.length+' logins moved. Add the others again on the Characters screen.',1)}await loadState()}catch(e){msg('Move failed: '+e.message,1)}}
+const ctx=()=>({cfg,data,prices,chars}),brokerFee=id=>C.brokerFee(ctx(),id),salesTax=id=>C.salesTax(ctx(),id),sellerOf=id=>C.sellerOf(ctx(),id),money=(p,a,d,w)=>C.money(ctx(),p,a,d,w);
 
 /* ---------- views ---------- */
 function show(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -327,7 +233,7 @@ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.i
 const pname=p=>esc(p.name)+' <span class="mute">'+esc(p.type)+'</span>';
 const sev=s=>['mute','warn','bad'][s];
 function empty(){return chars.length?'<div class="card">No planet data yet. Press <b>Refresh from EVE</b>.</div>':'<div class="card">Start in <b>Settings</b> (enter your Client ID), then add characters on the <b>Characters</b> tab.</div>'}
-function render(){busy(false);const P=data.planets.map(p=>({p,a:analyze(p)}));
+function render(){setStatus();const P=data.planets.map(p=>({p,a:analyze(p)}));
 if(view==='overview'){if(!P.length){$('#v-overview').innerHTML=empty();return}
 const iss=P.flatMap(({p,a})=>a.issues.map(i=>({p,s:i[0],t:i[1]}))).sort((x,y)=>y.s-x.s);
 const net=P.reduce((s,{p,a})=>s+money(p,a,1).net,0),stopped=P.reduce((s,{a})=>s+a.ex.filter(e=>e.left<=0).length,0),soon=P.reduce((s,{a})=>s+a.ex.filter(e=>e.left>0&&e.left<864e5).length,0);
@@ -360,7 +266,7 @@ $('#v-hauling').innerHTML=P.length?`<h2>Fetch run: next ${d} day${d>1?'s':''}</h
 ${rows.flatMap(r=>r.items.map(x=>`<tr><td>${esc(r.p.charName)}</td><td>${pname(r.p)}</td><td>${esc(x.n)}</td><td class="n">${fmt(x.q)}</td><td class="n">${fmt(x.q*x.vol)}</td><td class="n">${isk(x.q*(prices.p[x.n]?.price||0))}</td></tr>`)).join('')}</tbody></table></div>
 <p class="mute">Assumes extractors are restarted on time. Unprocessed raw surplus adds about ${fmt(rows.reduce((s,r)=>s+r.raw,0))} m³ if you also haul it.</p>
 <button class="btn" id="csv">Download CSV</button>`:empty();
-const hd=$('#hd');if(hd)hd.oninput=()=>{cfg.haulDays=+hd.value;LS.set('pi.cfg',cfg);render()};
+const hd=$('#hd');if(hd)hd.oninput=()=>{cfg.haulDays=+hd.value;saveCfg();render()};
 const cb=$('#csv');if(cb)cb.onclick=()=>{const lines=[['Character','Planet','Item','Units','m3','Value']];for(const r of rows)for(const x of r.items)lines.push([r.p.charName,r.p.name,x.n,Math.round(x.q),Math.round(x.q*x.vol),Math.round(x.q*(prices.p[x.n]?.price||0))]);
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-haul.csv';a.click()}}
 if(view==='income'){const by={};for(const{p,a}of P){const m=money(p,a,cfg.days),own=money(p,a,cfg.days,p.char);const o=by[p.char]||(by[p.char]={gross:0,tax:0,fees:0,net:0,own:0,rows:[]});for(const k of['gross','tax','fees','net'])o[k]+=m[k];o.own+=own.net;o.rows.push({p,a,m})}
@@ -377,11 +283,12 @@ ${ship?`<span class="${diff>=0?'ok':'bad'}">${diff>=0?'Saves':'Costs'} ${isk(Mat
 <table><thead><tr><th>Planet</th><th>Product</th><th class="n">Units</th><th class="n">Price</th><th class="n">Gross</th><th class="n">Export tax</th><th class="n">Market fees</th><th class="n">Net</th></tr></thead><tbody>
 ${o.rows.map(({p,a,m})=>`<tr><td>${pname(p)}</td><td>${esc(a.products.map(x=>x.n).join(', ')||'-')}</td><td class="n">${fmt(a.products.reduce((s,x)=>s+x.rate*24*cfg.days,0))}</td><td class="n">${a.products[0]?fmt(prices.p[a.products[0].n]?.price):'-'}</td><td class="n">${isk(m.gross)}</td><td class="n">${isk(m.tax)}</td><td class="n">${isk(m.fees)}</td><td class="n"><b>${isk(m.net)}</b></td></tr>`).join('')}</tbody></table></div>`}).join('')}
 <p class="mute">Market fees use the selling character's sales tax (from their Accounting skill) and broker & SCC % (set on the Characters screen). Export tax is ${cfg.skyhook}% of each item's base value, paid by the planet owner.</p>`:empty();
-if(P.length){const el=$('#v-income'),save=()=>{LS.set('pi.cfg',cfg);render()};
+if(P.length){const el=$('#v-income'),save=()=>{saveCfg();render()};
 el.querySelectorAll('[data-ship]').forEach(b=>b.onchange=()=>{const id=+b.dataset.ship;if(b.checked){const best=chars.filter(x=>x.id!==id).sort((x,y)=>fee(x.id)-fee(y.id))[0];if(best)cfg.shipTo[id]=best.id}else delete cfg.shipTo[id];save()});
 el.querySelectorAll('[data-shipto]').forEach(s=>s.onchange=()=>{cfg.shipTo[+s.dataset.shipto]=+s.value;save()})}}
+if(view==='sales')renderSales();
 if(view==='chars')renderChars();
-if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e)e.value=cfg[k]}$('#cbhint').textContent=location.origin+location.pathname}}
+if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e){if(e.type==='checkbox')e.checked=cfg[k];else e.value=cfg[k]}}$('#hookst').textContent=srv.hasWebhook?'Saved. Alerts are on.':'Not set. Alerts are off.';$('#alog').innerHTML=(srv.alerts||[]).map(x=>`<div>${when(x.at)} · ${esc(x.txt.replace(/\*\*/g,'').replace(/<t:(\d+):R>/g,(m,t)=>when(t*1000)))}</div>`).join('')||'None yet.';$('#cbhint').textContent=location.origin+location.pathname}}
 
 
 /* ---------- planets screen ---------- */
@@ -447,20 +354,20 @@ document.querySelectorAll('[data-all]').forEach(e=>e.onclick=()=>{sel={char:null
 document.querySelectorAll('[data-char]').forEach(e=>e.onclick=()=>{sel={char:+e.dataset.char,planet:null};renderPlanets(P)});
 document.querySelectorAll('[data-planet]').forEach(e=>e.onclick=()=>{sel={char:null,planet:+e.dataset.planet};renderPlanets(P)});
 document.querySelectorAll('[data-sub]').forEach(e=>e.onclick=()=>{sub=e.dataset.sub;renderPlanets(P)});
-document.querySelectorAll('[data-days]').forEach(e=>e.onclick=()=>{cfg.haulDays=+e.dataset.days;LS.set('pi.cfg',cfg);renderPlanets(P)});
+document.querySelectorAll('[data-days]').forEach(e=>e.onclick=()=>{cfg.haulDays=+e.dataset.days;saveCfg();renderPlanets(P)});
 const ec=$('#ecucsv');if(ec)ec.onclick=()=>{const L=[['Character','Planet','Product','Heads','Cycle','Start','End','Units','RatePerHour','Phase'],...ecuRows.map(r=>[r[0],r[1],r[2],r[3],r[4],new Date(r[5]).toISOString(),new Date(r[6]).toISOString(),r[7],Math.round(r[8]),r[9]])];
 const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([L.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));x.download='pi-extraction.csv';x.click()}}
 let cq='';
-function renderChars(){const el=$('#v-chars'),nextIn=data.at?Math.max(0,30-Math.floor((Date.now()-Date.parse(data.at))/6e4)):0;
+function renderChars(){const el=$('#v-chars'),nextIn=srv.next?Math.max(0,Math.ceil((srv.next-Date.now())/6e4)):0;
 const sq=n=>'<span class="sq">'+[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')+'</span>';
 const card=c=>{const s=data.skills?.[c.id]||{},y=data.sync?.[c.id]||{},inf=data.info?.[c.id],used=data.planets.filter(p=>p.char===c.id).length,max=(s[2495]??0)+1;
-const st=y.busy?['run','Syncing…']:y.err?['bad','Error: '+y.err]:y.at?['ok','Synced '+ago(y.at)]:['idle','Sync pending…'];
+const st=c.bad?['bad','Login expired: click Scopes to log in']:y.busy?['run','Syncing…']:y.err?['bad','Error: '+y.err]:y.at?[y.note?'warnd':'ok','Synced '+ago(y.at)+(y.note?' · '+y.note:'')]:['idle','Sync pending…'];
 return`<div class="cc${cfg.compact?' compact':''}"><div class="cch"><img alt="" src="https://images.evetech.net/characters/${c.id}/portrait?size=128"><div><b>${esc(c.name)}</b><div class="mute">${inf?esc(inf.corp)+(inf.al?' • '+esc(inf.al):''):'&nbsp;'}</div></div></div>
 ${cfg.compact?'':`<div class="ccs">${Object.entries(SKILLS).map(([id,n])=>`<div class="sk"><span>${esc(n)}</span>${sq(s[id]??0)}</div>`).join('')}</div>
 <div class="ccs trade">${Object.entries(TRADE).map(([id,n])=>`<div class="sk"><span>${esc(n)}</span>${sq(s[id]??0)}</div>`).join('')}</div>`}
 <div class="ccm"><span>Colonies <b class="${used>=max?'':'warn'}">${used} / ${max}</b></span><span>Sales tax <b>${s[16622]==null&&!y.at?'–':salesTax(c.id).toFixed(2)+'%'}</b></span></div>
 <div class="ccm"><label for="bk${c.id}">Broker fee + SCC % (from the sell window)</label><input class="bk" id="bk${c.id}" data-bk="${c.id}" type="number" step="0.01" placeholder="${cfg.broker}" value="${cfg.brokerBy?.[c.id]??''}"></div>
-<div class="ccf"><span class="dot ${st[0]}"></span><span class="mute">${esc(st[1])}</span><span style="flex:1"></span><button class="ib" data-sync="${c.id}" title="Sync this character">⟳</button><button class="ib del" data-rm="${c.id}" title="Remove character">🗑</button></div></div>`};
+<div class="ccf"><span class="dot ${st[0]}"></span><span class="mute">${esc(st[1])}</span><span style="flex:1"></span><button class="btn sm" data-sco="${c.id}">Scopes</button><button class="ib" data-sync="${c.id}" title="Sync this character">⟳</button><button class="ib del" data-rm="${c.id}" title="Remove character">🗑</button></div></div>`};
 const list=chars.filter(c=>c.name.toLowerCase().includes(cq.toLowerCase()));
 el.innerHTML=`<p class="mute" style="margin-top:0">Link and sync your EVE characters (skills, planets).</p>
 <div class="cbar"><input id="cq" placeholder="Search characters…" value="${esc(cq)}"><button class="btn" id="add">+ Add character</button>
@@ -469,14 +376,14 @@ el.innerHTML=`<p class="mute" style="margin-top:0">Link and sync your EVE charac
 <label class="tg"><input type="checkbox" id="auto" ${cfg.auto?'checked':''}><span></span>Auto-sync</label>
 <span class="pill">Last: ${data.at?ago(data.at):'never'}${cfg.auto&&data.at?' · Next: '+nextIn+'m':''}</span></div>
 <div class="cgrid">${list.map(card).join('')||'<div class="card mute">No characters yet. Click Add character to log in with EVE.</div>'}</div>`;
-$('#add').onclick=login;$('#refall').onclick=()=>refreshAll();
+$('#add').onclick=()=>openScopes();el.querySelectorAll('[data-sco]').forEach(b=>b.onclick=()=>openScopes(+b.dataset.sco));$('#refall').onclick=()=>refreshAll();
 const q=$('#cq');q.oninput=()=>{cq=q.value;renderChars();const n=$('#cq');n.focus();n.setSelectionRange(cq.length,cq.length)};
-$('#compact').onchange=e=>{cfg.compact=e.target.checked;LS.set('pi.cfg',cfg);renderChars()};
-$('#auto').onchange=e=>{cfg.auto=e.target.checked;LS.set('pi.cfg',cfg);renderChars()};
-el.querySelectorAll('[data-bk]').forEach(i=>i.onchange=()=>{cfg.brokerBy={...(cfg.brokerBy||{}),[i.dataset.bk]:i.value===''?undefined:+i.value};LS.set('pi.cfg',cfg);msg('Broker fee saved.');renderChars()});
+$('#compact').onchange=e=>{cfg.compact=e.target.checked;saveCfg();renderChars()};
+$('#auto').onchange=e=>{cfg.auto=e.target.checked;saveCfg();renderChars()};
+el.querySelectorAll('[data-bk]').forEach(i=>i.onchange=()=>{cfg.brokerBy={...(cfg.brokerBy||{}),[i.dataset.bk]:i.value===''?undefined:+i.value};saveCfg();msg('Broker fee saved.');renderChars()});
 el.querySelectorAll('[data-sync]').forEach(b=>b.onclick=()=>refreshAll([+b.dataset.sync]));
-el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm,c=chars.find(x=>x.id===id);if(!confirm('Remove '+c.name+' from PI Manager?'))return;
-chars=chars.filter(c=>c.id!==id);LS.set('pi.chars',chars);data.planets=data.planets.filter(p=>p.char!==id);LS.set('pi.data',data);render()})}
+el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm,c=chars.find(x=>x.id===id);if(!confirm('Remove '+c.name+' from PI Manager? This also deletes its saved sales history.'))return;
+api('remove',{id}).then(loadState).then(render).catch(e=>msg(e.message,1))})}
 
 function yourPlanets(P){const rates=P.flatMap(({a})=>a.ex.map(e=>e.rate)).sort((x,y)=>x-y),med=rates[Math.floor(rates.length/2)]||0;
 const by=chars.map(c=>[c,P.filter(({p})=>p.char===c.id)]).filter(([,l])=>l.length);
@@ -493,13 +400,13 @@ let aq='',atiers=[1,1,1,1,1],asort=['v',-1];
 function renderAssets(){const el=$('#v-assets'),A=[];
 for(const c of chars)for(const x of(data.assets?.[c.id]||[])){const it=ITEMS[x.n],L=names['loc'+x.loc]||{},pr=prices.p[x.n]?.price||0;
 A.push({c:c.name,n:x.n,t:it.t,q:x.q,vol:x.q*it.v,val:x.q*pr,loc:L.n||'Unknown location',sys:L.s?names['sys'+L.s]||'':''})}
-const has=Object.keys(data.assets||{}).length,notes=chars.filter(c=>data.sync?.[c.id]?.note).map(c=>c.name);
+const has=Object.keys(data.assets||{}).length,notes=chars.filter(c=>/Assets/.test(data.sync?.[c.id]?.note||'')).map(c=>c.name);
 const q=aq.toLowerCase(),rows=A.filter(r=>atiers[r.t]&&(!q||[r.c,r.n,r.loc,r.sys].some(v=>v.toLowerCase().includes(q))));
 const k=asort[0];rows.sort((a,b)=>(typeof a[k]==='string'?a[k].localeCompare(b[k]):a[k]-b[k])*asort[1]);
 const sum=f=>rows.reduce((s,r)=>s+r[f],0),bt=[0,1,2,3,4].map(t=>A.filter(r=>r.t===t).reduce((s,r)=>s+r.val,0));
 const H=(f,l,n)=>`<th class="${n?'n':''} srt" data-as="${f}">${l}${asort[0]===f?(asort[1]>0?' ▲':' ▼'):''}</th>`;
 el.innerHTML=`<h2>Assets <small class="mute">PI materials across all characters (hangars, containers, ships)</small></h2>
-${notes.length?`<div class="card warn">${esc(notes.join(', '))}: assets need a new login. Add the two new scopes to your EVE application, then use Add character to log each one in again.</div>`:''}
+${notes.length?`<div class="card warn">${esc(notes.join(', '))}: some data could not be read. Click Scopes on the Characters screen to log in again.</div>`:''}
 ${!has?`<div class="card mute">No asset data yet. Click Refresh from EVE. If it reports a 403, add the new scopes to your EVE application and log in again.</div>`:''}
 <div class="kpis"><div class="kpi"><b>${fmt(sum('q'))}</b><span>total quantity</span></div><div class="kpi"><b>${fmt(sum('vol'))} m³</b><span>total volume</span></div>
 <div class="kpi"><b>${isk(sum('val'))}</b><span>est. value (${esc(cfg.hub)} prices)</span></div><div class="kpi"><b>${new Set(rows.map(r=>r.sys).filter(Boolean)).size}</b><span>systems</span></div></div>
@@ -529,23 +436,6 @@ if(o.cap)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(o.cap)}" y2="${Y(o.cap)}" class
 g+=nowLine(X,o.x0,o.x1,T,yb);
 const lg=o.series.filter(s=>s.name).map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
 return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg>${lg?`<div class="lg2">${lg}</div>`:''}`}
-function simPlanet(p){const now=Date.now(),T0=Math.min(now,Date.parse(p.last)||now),exs=[],facs=[],inv={},start={};
-for(const pin of p.pins){for(const c of pin.contents||[]){const it=BYID[c.type_id];if(it)inv[it.n]=(inv[it.n]||0)+c.amount}
-if(pin.ex){const d=pin.ex,it=BYID[d.product_type_id];if(!it)continue;const inst=Date.parse(pin.install),exp=Date.parse(pin.expiry),cyc=d.cycle_time*1000;
-exs.push({n:it.n,inst,exp,cyc,qty:d.qty_per_cycle,heads:d.heads?.length||0,cycles:Math.max(0,Math.round((exp-inst)/cyc))})}
-else if(pin.s){const r=ITEMS[pin.s.n];if(!r?.in)continue;const c=pin.s.c*1000,l=pin.lcs?Date.parse(pin.lcs):0;facs.push({n:pin.s.n,t:r.t,r,c,busy:l&&l+c>T0?l+c:0,iv:l?[[l,l+c,1]]:[]})}}
-facs.sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n));
-const end=Math.min(now+7*864e5,Math.max(now+864e5,...exs.map(e=>e.exp))),prod={},cons={},series=[],step=now-T0>10*864e5?3e5:6e4;
-const kx=exs.map(e=>Math.max(0,Math.floor((T0-e.inst)/e.cyc)));let busyT=0,over=null,live=false,i=0;
-const vol=()=>Object.entries(inv).reduce((s,[n,q])=>s+q*(ITEMS[n]?.v||0),0);
-for(let t=T0;t<=end;t+=step){
-exs.forEach((e,j)=>{while(kx[j]<e.cycles&&e.inst+(kx[j]+1)*e.cyc<=t){const u=cycOut(e.qty,kx[j],e.cyc/1000);inv[e.n]=(inv[e.n]||0)+u;if(live)prod[e.n]=(prod[e.n]||0)+u;kx[j]++}});
-for(const f of facs){if(f.busy&&f.busy<=t){inv[f.n]=(inv[f.n]||0)+f.r.o;if(live)prod[f.n]=(prod[f.n]||0)+f.r.o;f.busy=0}
-if(!f.busy&&f.r.in.every(([n,q])=>(inv[n]||0)>=q)){for(const[n,q]of f.r.in){inv[n]-=q;if(live)cons[n]=(cons[n]||0)+q}f.busy=t+f.c;f.iv.push([t,t+f.c,0])}
-if(live&&f.busy)busyT+=step}
-if(!live&&t+step>now){live=true;Object.assign(start,inv)}
-if(live&&i++%15===0){const v=vol();series.push([t,v,{...inv}]);if(over==null&&p._cap&&v>p._cap)over=t}}
-return{now,end,exs,facs,prod,cons,start,inv,series,over,util:facs.length?busyT/(facs.length*(end-now)):0}}
 function planetPage(p,a){const now=Date.now();p._cap=a.cap;const S=simPlanet(p);
 const col=n=>MIXC[Object.keys(ITEMS).indexOf(n)%MIXC.length];
 const pads=p.pins.filter(x=>/Launchpad/.test(x.t||'')).length,stores=p.pins.filter(x=>/Storage/.test(x.t||'')).length,heads=S.exs.reduce((s,e)=>s+e.heads,0);
@@ -603,7 +493,8 @@ mk.loading=1;const names=Object.keys(ITEMS),h={};let i=0;const cut=Date.now()-18
 await Promise.all(Array.from({length:8},async()=>{while(i<names.length){const n=names[i++];try{const r=await esi(`/markets/${prices.regionId}/history/?type_id=${ITEMS[n].id}`);h[n]=r.filter(x=>Date.parse(x.date)>cut).map(x=>[x.date,x.average,x.highest,x.lowest,x.volume])}catch{}}}));
 mhist={at:Date.now(),r:prices.regionId,h};LS.set('pi.mhist',mhist);mk.loading=0;if(view==='market')renderMarket()}
 async function loadOrders(n){const k=n;if(mord[k]&&Date.now()-mord[k].at<10*6e4)return;const id=ITEMS[n].id,out={at:Date.now()};
-await Promise.all(hubList().map(async([key,nm,reg,st,sys])=>{if(!reg)return;try{const o=await esi(`/markets/${reg}/orders/?type_id=${id}&order_type=all`);
+await Promise.all(hubList().map(async([key,nm,reg,st,sys])=>{if(!reg)return;try{if(key==='home'){const b=await api('book?type='+id);out.hist=b.hist;if(b.has){const f=l=>l.map(x=>({price:x[0],volume_remain:x[1]}));out.home={sells:f(b.sells),buys:f(b.buys),live:b.at};return}}
+const o=await esi(`/markets/${reg}/orders/?type_id=${id}&order_type=all`);
 const f=o.filter(x=>st?x.location_id===st:x.system_id===sys),sells=f.filter(x=>!x.is_buy_order).sort((a,b)=>a.price-b.price),buys=f.filter(x=>x.is_buy_order).sort((a,b)=>b.price-a.price);out[key]={sells,buys}}catch(e){out[key]={err:e.message,sells:[],buys:[]}}}));
 mord[k]=out;if(view==='market'&&mk.sel===n)renderMarket()}
 async function loadRHist(reg,n){const k=reg+':'+n;if(rhist[k])return;rhist[k]='…';try{const r=await esi(`/markets/${reg}/history/?type_id=${ITEMS[n].id}`);rhist[k]=r.map(x=>[x.date,x.average,x.highest,x.lowest,x.volume])}catch{rhist[k]=[]}if(view==='market'&&mk.sel===n)renderMarket()}
@@ -639,7 +530,7 @@ const bf=hubFee(H[0]),fee=(st+bf)/100,comp=ask?(noSell?ask:ask-tick(ask)):(O&&H[
 const W=walk(o.buys,qty),instNet=W.gross*(1-st/100),compNet=qty*comp*(1-fee),tgt=mk.target||0,tgtNet=qty*tgt*(1-fee);
 const ahead=o.sells.filter(x=>x.price<=tgt),daysOk=h30.filter(x=>x[2]>=tgt).length;
 const how=`<div class="card how"><h3>How to sell ${fmt(qty)} at ${esc(H[1])}</h3><small class="mute">Net after ${st.toFixed(2)}% sales tax${' + '+bf.toFixed(2)+'% broker'} for limit orders</small>
-${noSell?`<div class="warn" style="font-size:13px;margin-top:8px">EVE hides sell orders in player structures, so list prices here use the region's latest average.</div>`:''}
+${noSell?`<div class="warn" style="font-size:13px;margin-top:8px">${o.live?'Nobody is selling this here right now, so list prices use the region average.':"EVE hides sell orders in player structures, so list prices here use the region's latest average. Turn on Structure market prices under Characters > Scopes for real ones."}</div>`:''}
 <div class="hw"><div><b>Instant</b> <small class="mute">sell to buy orders</small></div><div class="big">${W.gross?isk(instNet):'–'}</div><small class="mute">${W.gross?`avg ${fmtP(W.gross/Math.max(1,W.filled))}/u · ${W.orders} order${W.orders>1?'s':''}${W.filled<qty?' · only '+fmt(W.filled)+' fill':''} · slippage ${bid?((1-W.gross/W.filled/bid)*100).toFixed(2):0}% vs bid`:'no buy orders'}</small></div>
 <div class="hw"><div><b>Competitive</b> <small class="mute">${noSell?'at the latest average price':'list 1 tick under the lowest sell'}</small></div><div class="big">${comp?isk(compNet):'–'}</div><small class="mute">list @ ${fmtP(comp)}/u · <span class="${compNet>=instNet?'ok':'bad'}">${compNet>=instNet?'+':''}${isk(compNet-instNet)} vs instant</span></small></div>
 <div class="hw"><div><b>Target price</b> <small class="mute">if fully filled</small></div><div class="big">${tgt?isk(tgtNet):'–'}</div><small class="mute"><span class="${tgtNet>=instNet?'ok':'bad'}">${tgtNet>=instNet?'+':''}${isk(tgtNet-instNet)} vs instant</span></small>
@@ -649,7 +540,7 @@ ${noSell?`<div class="warn" style="font-size:13px;margin-top:8px">EVE hides sell
 const hr=hist.filter(x=>mk.range>=9999||Date.parse(x[0])>Date.now()-mk.range*864e5),chart=hr.length>1?histChart(hr,tgt):`<div class="mute" style="padding:40px">${rhist[reg+':'+n]==='…'?'Loading history…':'No trade history in this region.'}</div>`;
 const mid=`<div class="card"><div class="mhd"><div><h3 style="margin:0">${esc(n)} <span class="tier t${it.t}">P${it.t}</span></h3><small class="mute">${it.v} m³ · ${esc(H[1])} region history · ${hr.length} days · target dashed</small></div>
 <div class="rng">${[[7,'7D'],[30,'1M'],[90,'3M'],[180,'6M'],[9999,'All']].map(([d,l])=>`<button data-rg="${d}" class="${mk.range===d?'on':''}">${l}</button>`).join('')}</div></div>${chart}
-<div class="scroll obook"><table><thead><tr><th class="n">Sell price</th><th class="n">Qty</th><th></th><th class="n">Buy price</th><th class="n">Qty</th></tr></thead><tbody>
+${H[0]==='home'?bookHist(O):''}<div class="scroll obook"><table><thead><tr><th class="n">Sell price</th><th class="n">Qty</th><th></th><th class="n">Buy price</th><th class="n">Qty</th></tr></thead><tbody>
 ${Array.from({length:Math.min(8,Math.max(o.sells.length,o.buys.length))},(_,i)=>`<tr><td class="n bad">${o.sells[i]?fmtP(o.sells[i].price):''}</td><td class="n">${o.sells[i]?fmt(o.sells[i].volume_remain):''}</td><td></td><td class="n ok">${o.buys[i]?fmtP(o.buys[i].price):''}</td><td class="n">${o.buys[i]?fmt(o.buys[i].volume_remain):''}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">No orders at this hub.</td></tr>'}</tbody></table></div></div>`;
 const sc=el.querySelector('.mlist')?.scrollTop||0;
 el.innerHTML=`<div class="mkt">${side}<div>${top}<div class="mgrid">${mid}${how}</div></div></div>`;
@@ -661,6 +552,8 @@ el.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>{mk.hub=b.dataset.hub
 el.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{mk.range=+b.dataset.rg;re()});
 el.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{mk.target=+(+b.dataset.tg).toFixed(2);re()});
 $('#mqty').onchange=e=>{mk.qty=Math.max(1,+e.target.value||1);re()};$('#mwho').onchange=e=>{mk.who=+e.target.value;re()};$('#mtgt').onchange=e=>{mk.target=+e.target.value||0;re()}}
+function bookHist(O){const h=O?.hist||[];if(!O?.home?.live)return'';const a=h.filter(x=>x.sell),b=h.filter(x=>x.buy);if(h.length<2)return`<small class="mute">Live order book from ${ago(new Date(O.home.live).toISOString())}. Price history builds up hourly from here.</small>`;
+return`<h3>${esc(srv.bookName||cfg.hub)}: recorded prices</h3>${lineChart({W:900,H:200,x0:h[0].at,x1:Math.max(h.at(-1).at,h[0].at+36e5),ymax:Math.max(...h.map(x=>Math.max(x.sell||0,x.buy||0))),ylab:'ISK',series:[{pts:a.map(x=>[x.at,x.sell]),color:'#4fb3c8',name:'Lowest sell'},{pts:b.map(x=>[x.at,x.buy]),color:'#5fb878',name:'Highest buy'}]})}`}
 function walk(buys,qty){let left=qty,gross=0,orders=0;for(const b of buys){if(left<=0)break;const f=Math.min(left,b.volume_remain);gross+=f*b.price;left-=f;orders++}return{gross,filled:qty-left,orders}}
 function histChart(h,tgt){const W=900,H=330,L=8,R=58,T=12,PH=210,VB=60,iw=W-L-R,x0=Date.parse(h[0][0]),x1=Date.parse(h.at(-1)[0])||x0+1,X=t=>(L+(t-x0)/Math.max(1,x1-x0)*iw).toFixed(1);
 let lo=Math.min(...h.map(x=>x[3])),hi=Math.max(...h.map(x=>x[2]),tgt||0);const pad=(hi-lo)*.06||hi*.05;lo=Math.max(0,lo-pad);hi+=pad;const Y=v=>(T+PH-(v-lo)/(hi-lo)*PH).toFixed(1),vm=Math.max(...h.map(x=>x[4]),1),VY=T+PH+28;
@@ -700,13 +593,43 @@ svg.onclick=e=>{const g=e.target.closest('.tn');tr.pin=g&&tr.pin!==g.dataset.tn?
 $('#tclr').onclick=()=>{tr.pin=null;tr.q='';renderTree()};$('#tcov').onchange=e=>{tr.cov=e.target.checked;renderTree()};
 const tq=$('#tq');tq.oninput=()=>{tr.q=tq.value;const v=tr.q.toLowerCase();const hit=v&&D.cols.flat().find(n=>(n[0]==='@'?n.slice(1):n.toLowerCase()).startsWith(v))||(v&&D.cols.flat().find(n=>n.toLowerCase().includes(v)));tr.pin=hit||null;draw()};draw()}
 
+/* ---------- sales ---------- */
+let sal=null,salBusy=false,sdays=30;
+async function getSales(){if(salBusy)return;salBusy=true;try{sal=await api('sales')}catch(e){msg(e.message,1);sal={tx:[],orders:[],daily:[]}}salBusy=false;if(view==='sales')renderSales()}
+function dayBars(m,days){const W=1200,H=220,L=54,R=10,T=10,B=26,iw=W-L-R,ih=H-T-B,now=new Date();now.setHours(0,0,0,0);const ds=Array.from({length:days},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-(days-1-i));return d}),v=ds.map(d=>m[d.toDateString()]||0),mx=niceN(Math.max(...v,1)),bw=iw/days;
+let g='';for(let i=0;i<=4;i++){const y=T+ih-ih*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="gl"/><text x="${L-6}" y="${y+4}" text-anchor="end">${isk(mx*i/4)}</text>`}
+const ev=Math.ceil(days/10);ds.forEach((d,i)=>{const h=v[i]/mx*ih,x=L+i*bw;g+=`<rect x="${x+bw*.15}" y="${T+ih-h}" width="${bw*.7}" height="${h}" rx="2" fill="#4fb3c8" fill-opacity=".85"><title>${d.toLocaleDateString()}: ${isk(v[i])}</title></rect>`;if(i%ev===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${d.toLocaleDateString([],{month:'short',day:'numeric'})}</text>`});
+return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg>`}
+function renderSales(){const el=$('#v-sales');if(!sal){getSales();if(!el.innerHTML)el.innerHTML='<div class="card mute">Loading…</div>';return}
+const cn=id=>chars.find(c=>c.id===id)?.name||'?',ln=id=>names['loc'+id]?.n||'',since=Date.now()-sdays*864e5,sold=sal.tx.filter(t=>!t.buy&&t.at>since),feeOf=t=>t.qty*t.price*(salesTax(t.char)+brokerFee(t.char))/100;
+const gross=sold.reduce((s,t)=>s+t.qty*t.price,0),net=gross-sold.reduce((s,t)=>s+feeOf(t),0),est=data.planets.reduce((s,p)=>s+money(p,analyze(p),sdays).net,0),plex=cfg.plex*cfg.plexN*sdays/30;
+const byDay={},by={};for(const t of sold){const k=new Date(t.at).toDateString();byDay[k]=(byDay[k]||0)+t.qty*t.price;const n=BYID[t.type].n,o=by[n]||(by[n]={q:0,g:0,f:0});o.q+=t.qty;o.g+=t.qty*t.price;o.f+=feeOf(t)}
+const w=chars.some(c=>c.scopes.wallet),od=chars.some(c=>c.scopes.orders),dd={};for(const r of sal.daily)dd[r.day]=(dd[r.day]||0)+r.net;const dl=Object.entries(dd).map(([d,v])=>[Date.parse(d+'T12:00:00'),Math.max(0,v)]);
+const sells=sal.orders.filter(o=>!o.buy);
+el.innerHTML=`<div class="mhd"><h2 style="margin:0">Sales</h2><div class="rng">${[7,30,90,365].map(d=>`<button data-sd="${d}" class="${sdays===d?'on':''}">${d===365?'1Y':d+'D'}</button>`).join('')}</div></div>
+${w?'':'<div class="card warn">Real sales need the Wallet transactions permission. On the Characters screen, click Scopes for the character who sells.</div>'}
+<div class="kpis"><div class="kpi"><b>${isk(gross)}</b><span>PI sold in ${sdays} days</span></div><div class="kpi"><b>${isk(net)}</b><span>after fees (at today's rates)</span></div>
+<div class="kpi"><b>${isk(est)}</b><span>current planets' estimate for ${sdays} days</span></div><div class="kpi"><b class="${net>=plex?'ok':'warn'}">${plex?Math.round(net/plex*100):0}%</b><span>of PLEX cost covered by real sales</span></div></div>
+<div class="card"><h3>Sold per day</h3>${dayBars(byDay,sdays)}</div>
+<div class="duo"><div class="card scroll"><h3>By product</h3><table><thead><tr><th>Product</th><th class="n">Units</th><th class="n">Avg price</th><th class="n">Gross</th><th class="n">After fees</th></tr></thead><tbody>
+${Object.entries(by).sort((a,b)=>b[1].g-a[1].g).map(([n,o])=>`<tr><td><span class="tier t${ITEMS[n].t}">P${ITEMS[n].t}</span> ${esc(n)}</td><td class="n">${fmt(o.q)}</td><td class="n">${fmtP(o.g/o.q)}</td><td class="n">${isk(o.g)}</td><td class="n"><b>${isk(o.g-o.f)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="mute">No PI sales in this period.</td></tr>'}</tbody></table></div>
+<div class="card scroll"><h3>Open sell orders <span class="mute">${isk(sells.reduce((s,o)=>s+o.remain*o.price,0))} listed</span></h3>${od?'':'<p class="mute">Needs the Market orders permission (Characters > Scopes).</p>'}<table><thead><tr><th>Product</th><th>Seller</th><th class="n">Left</th><th class="n">Price</th><th>Status</th><th>Where</th></tr></thead><tbody>
+${sells.map(o=>`<tr><td>${esc(BYID[o.type].n)}</td><td>${esc(cn(o.char))}</td><td class="n">${fmt(o.remain)} / ${fmt(o.total)}</td><td class="n">${fmtP(o.price)}</td><td>${!o.checked?'<span class="mute">not checked</span>':o.low!=null&&o.low<o.price?`<span class="bad">undercut at ${fmtP(o.low)}</span>`:'<span class="ok">lowest price</span>'}</td><td class="mute">${esc(ln(o.loc))}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">No open PI sell orders.</td></tr>'}</tbody></table></div></div>
+<div class="card" style="margin-top:12px"><h3>Estimated income per day <span class="mute">saved daily</span></h3>${dl.length>1?lineChart({W:1200,H:200,x0:dl[0][0],x1:dl.at(-1)[0],ymax:Math.max(...dl.map(x=>x[1])),series:[{pts:dl,color:'#5fb878',fill:1,name:'Net ISK per day, all planets'}]}):'<p class="mute">Builds up from today, one point per day.</p>'}</div>
+<div class="card scroll"><div class="mhd"><h3>Transactions</h3><button class="btn sm" id="txcsv">Export CSV</button></div><table><thead><tr><th>When</th><th>Character</th><th>Product</th><th>Type</th><th class="n">Units</th><th class="n">Price</th><th class="n">Total</th></tr></thead><tbody>
+${sal.tx.filter(t=>t.at>since).slice(0,200).map(t=>`<tr><td>${when(t.at)}</td><td>${esc(cn(t.char))}</td><td>${esc(BYID[t.type].n)}</td><td class="${t.buy?'warn':'ok'}">${t.buy?'Bought':'Sold'}</td><td class="n">${fmt(t.qty)}</td><td class="n">${fmtP(t.price)}</td><td class="n">${isk(t.qty*t.price)}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">None in this period.</td></tr>'}</tbody></table></div>`;
+el.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{sdays=+b.dataset.sd;renderSales()});
+$('#txcsv').onclick=()=>{const L=[['When','Character','Product','Type','Units','Price'],...sal.tx.map(t=>[new Date(t.at).toISOString(),cn(t.char),BYID[t.type].n,t.buy?'Bought':'Sold',t.qty,t.price])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-sales.csv';a.click()}}
+
 /* ---------- wiring ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#refresh').onclick=()=>refreshAll();
-$('#save').onclick=()=>{for(const k of Object.keys(DEF)){const e=$('#'+k);if(e)cfg[k]=typeof DEF[k]==='number'?+e.value:e.value.trim()}LS.set('pi.cfg',cfg);msg('Settings saved.');render()};
-$('#reprice').onclick=async()=>{busy(true);await loadPrices();busy(false);render()};
-setInterval(()=>{if(cfg.auto&&chars.length&&!refreshing&&(!data.at||Date.now()-Date.parse(data.at)>30*6e4))refreshAll();else if(view==='overview'||view==='chars')render()},60000);
-handleCallback().then(added=>{render();if(added)refreshAll()});
+$('#save').onclick=()=>{for(const k of Object.keys(DEF)){const e=$('#'+k);if(e)cfg[k]=typeof DEF[k]==='boolean'?(e.type==='checkbox'?e.checked:cfg[k]):typeof DEF[k]==='number'?+e.value:e.value.trim()}saveCfg();msg('Settings saved.');render()};
+$('#reprice').onclick=()=>api('prices',{}).then(()=>setTimeout(poll,300)).catch(e=>msg(e.message,1));
+$('#hooksave').onclick=async()=>{try{await api('webhook',{url:$('#hook').value});$('#hook').value='';await loadState();render();msg('Discord setting saved.')}catch(e){msg(e.message,1)}};
+$('#hooktest').onclick=()=>api('webhook-test',{}).then(()=>msg('Test sent. Check Discord.')).catch(e=>msg(e.message,1));
+setInterval(()=>{if((view==='overview'||view==='chars')&&!typing())render()},60000);
+(async()=>{$('#status').textContent='Loading…';try{await loadState();await migrate();await handleCallback();await loadState();show(view)}catch(e){msg(e.message,1)}poll()})();
 }
 </script>
 </body>
