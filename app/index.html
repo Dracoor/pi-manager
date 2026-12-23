@@ -72,6 +72,9 @@ ol li,ul li{margin:4px 0}
 .mixsvg{width:100%;height:auto;display:block}.mixsvg text{fill:var(--mute);font-size:11px}.mixsvg .xl{font-size:11.5px}.mixsvg .axt{font-size:10.5px}
 .mixsvg .gl{stroke:var(--line);stroke-width:1}.mixsvg .ml{fill:none;stroke:#cfe8f0;stroke-width:1.6}.mixsvg .md{fill:#cfe8f0}
 .lg{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mute)}.lg i{display:inline-block;margin-right:5px;vertical-align:middle}.lg .sw{width:10px;height:10px;border-radius:2px;background:var(--mute)}.lg .ln{width:16px;height:2px;background:#cfe8f0}
+.yp{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-bottom:14px}.ypc{margin:0;padding:0;overflow:hidden}
+.yph{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;font-size:16px}.btn.sm{padding:4px 10px;font-size:13px}
+.ypc table{width:100%}.ypc thead th{background:#1f2730;color:var(--ink)}.ypc td,.ypc th{padding:6px 10px}.ypc td div{line-height:1.35}.ypc a{color:var(--acc);text-decoration:none}.ypc a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -289,6 +292,7 @@ $('#v-overview').innerHTML=`<div class="kpis">
 <div class="kpi"><b class="${soon?'warn':''}">${soon}</b><span>extractors ending within 24h</span></div>
 <div class="kpi"><b>${isk(net)}</b><span>est. net ISK per day</span></div>
 <div class="kpi"><b>${plex?Math.round(month/plex*100):0}%</b><span>of PLEX over ${cfg.days} days</span></div></div>
+${yourPlanets(P)}
 <h2>Needs attention</h2><div class="card">${iss.length?'<table>'+iss.map(i=>`<tr><td><span class="pill ${sev(i.s)}">${['info','soon','now'][i.s]}</span></td><td>${pname(i.p)}</td><td>${esc(i.t)}</td><td class="mute">${esc(i.p.charName)}</td></tr>`).join('')+'</table>':'<span class="ok">Everything is running.</span>'}</div>
 <h2>All planets</h2><div class="card scroll"><table><thead><tr><th>Character</th><th>Planet</th><th>Makes</th><th class="n">Units/h</th><th>Extractors end</th><th>Factory use</th><th>Storage</th><th class="n">Net/day</th><th>Snapshot</th></tr></thead><tbody>
 ${P.map(({p,a})=>{const top=a.products[0],util=a.groups.length?a.groups.reduce((s,g)=>s+g.run,0)/Math.max(1,a.groups.reduce((s,g)=>s+g.cap,0)):0,st=a.cap?a.used/a.cap:0;
@@ -414,6 +418,17 @@ el.querySelectorAll('[data-bk]').forEach(i=>i.onchange=()=>{cfg.brokerBy={...(cf
 el.querySelectorAll('[data-sync]').forEach(b=>b.onclick=()=>refreshAll([+b.dataset.sync]));
 el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm,c=chars.find(x=>x.id===id);if(!confirm('Remove '+c.name+' from PI Manager?'))return;
 chars=chars.filter(c=>c.id!==id);LS.set('pi.chars',chars);data.planets=data.planets.filter(p=>p.char!==id);LS.set('pi.data',data);render()})}
+
+function yourPlanets(P){const rates=P.flatMap(({a})=>a.ex.map(e=>e.rate)).sort((x,y)=>x-y),med=rates[Math.floor(rates.length/2)]||0;
+const by=chars.map(c=>[c,P.filter(({p})=>p.char===c.id)]).filter(([,l])=>l.length);
+return`<h2>Your planets</h2><div class="yp">${by.map(([c,l])=>`<div class="card ypc"><div class="yph"><b>${esc(c.name)}</b><button class="btn pri sm" data-ysync="${c.id}" ${refreshing?'disabled':''}>⟳ Sync</button></div>
+<table><thead><tr><th>Planet</th><th>Type</th><th class="n">Ext</th><th>Expires</th><th>Volume/hr</th></tr></thead><tbody>${l.map(({p,a})=>{const m=a.ex.length?Math.min(...a.ex.map(e=>e.left)):null;
+const ec=m===null?'mute':m<=0?'bad':m<12*36e5?'warn':'ok';
+return`<tr><td><a href="#" data-yp="${p.id}">${esc(p.name)}</a></td><td>${esc(p.type[0].toUpperCase()+p.type.slice(1))}</td><td class="n">${a.ex.length}</td><td class="${ec}">${m===null?'–':dur(m)}</td>
+<td>${a.ex.map(e=>`<div class="${e.left<=0?'bad':e.rate>=med?'ok':'warn'}" title="${esc(e.prod)}">${fmt(e.rate)} units/hr</div>`).join('')||'<span class="mute">–</span>'}</td></tr>`}).join('')}</tbody></table></div>`).join('')}</div>
+<p class="mute" style="margin-top:-4px">Volume/hr: green is at or above your median extractor (${fmt(med)}/hr), amber is below. Expires: amber under 12h, red stopped. Hover a rate for the product.</p>`}
+document.addEventListener('click',e=>{const t=e.target.closest?.('[data-yp],[data-ysync]');if(!t)return;e.preventDefault();
+if(t.dataset.ysync){refreshAll([+t.dataset.ysync]);return}sel={char:null,planet:+t.dataset.yp};sub='overview';show('planets')});
 
 /* ---------- wiring ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
