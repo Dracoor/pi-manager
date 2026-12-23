@@ -33,6 +33,11 @@ jobs:
           docker exec pit pkill -9 -f server.js; sleep 6
           curl -skf https://localhost:47443/api/state | grep -q '"days":17'
           docker logs pit
+      - name: EVE services (information only)
+        continue-on-error: true
+        run: |
+          curl -sL --compressed -w '\n%{http_code}\n' https://sde.evetech.net/tranquility/latest/mapPlanets/40048742.json | tail -c 700
+          for t in 2016 11 2014 2015 13 12 2017 2063 9838; do echo "$t $(curl -s -o /dev/null -w '%{http_code}' "https://images.evetech.net/types/$t/icon?size=32")"; done
       - uses: docker/build-push-action@v6
         with:
           context: .

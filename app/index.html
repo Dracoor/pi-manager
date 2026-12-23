@@ -105,6 +105,16 @@ ol li,ul li{margin:4px 0}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:560px;width:calc(100% - 32px)}dialog::backdrop{background:#000a}
 .sco{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer;color:var(--ink)}.sco input{width:auto;margin:4px 0 0}.sco small{display:block}fieldset{border:1px solid var(--line);border-radius:8px;margin:12px 0}legend{color:var(--acc);padding:0 6px}
 .dact{display:flex;justify-content:flex-end;gap:10px}.dot.warnd{background:var(--warn)}.hookrow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.hookrow input{flex:1 1 260px}
+.dtb{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0}.dtb select{width:auto}.dtb #dq{max-width:300px}.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{background:var(--panel);color:var(--ink);border:0;border-right:1px solid var(--line);padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}.seg button:last-child{border-right:0}.seg button.on{background:var(--acc);color:#04161b;font-weight:600}
+.dgw{overflow-x:auto}.dg{border:1px solid var(--line);border-radius:8px;min-width:1420px}.dr{display:grid;grid-template-columns:250px 400px minmax(260px,1.3fr) minmax(170px,.8fr) 170px 190px;gap:14px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line)}.dr:last-child{border-bottom:0}.dh{color:var(--mute);font-size:13px;padding:8px 12px}.dc{background:var(--panel)}.dr:not(.dh):not(.dc):hover{background:#141a20}
+.dn,.cell,.si,.sb{background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}.dn{display:flex;align-items:center;gap:8px;min-width:0}.dn img{border-radius:5px;flex:none}.dr:not(.dc) .dn{padding-left:6px}.dc .dn b{color:var(--acc);font-size:16px}.dn .dot{margin-left:auto}.dn .cv{margin-left:auto;color:var(--mute)}
+.st{display:grid;grid-template-columns:repeat(8,1fr)}.si{display:inline-flex;align-items:center;gap:5px;font-size:14px;padding:5px 3px;border-radius:5px;cursor:help}.si.z{opacity:.4}.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}.ic .f{fill:currentColor}
+.cell{display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:help;padding:3px;border-radius:6px}button.si:hover,.cell:hover,.sb:hover,[data-pop]:focus-visible{background:#1f2a33}.ii{vertical-align:middle;border-radius:3px;flex:none}
+.ch{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:3px 8px 3px 5px;font-size:13px;white-space:nowrap}.ch.dim{opacity:.55;border-style:dashed}.rd{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.ch.t0,.rd.t0{border-color:#5a86b0}.ch.t1,.rd.t1{border-color:#5f9148}.ch.t2,.rd.t2{border-color:#a8914c}.ch.t3,.rd.t3{border-color:#a86d3f}.ch.t4,.rd.t4{border-color:#8d58a2}
+.sbs{display:flex;gap:10px}.sb{display:inline-flex;gap:5px;align-items:center;cursor:help;padding:3px 5px;border-radius:5px}.vb{width:6px;height:24px;background:#222a32;border-radius:2px;display:inline-flex;align-items:flex-end}.vb i{width:100%;background:var(--acc);border-radius:2px}
+#pop{display:none;position:fixed;z-index:50;pointer-events:none;background:#12181f;border:1px solid #35414d;border-radius:8px;padding:12px 14px;box-shadow:0 10px 30px #000b;max-width:min(900px,calc(100vw - 16px));font-size:13px}#pop h4{margin:0 0 8px;color:var(--acc);font-size:14px}#pop table+h4,#pop h4:not(:first-child){margin-top:12px}#pop p{margin:0 0 8px;color:var(--mute)}#pop small{display:block;color:var(--mute);margin-top:6px}#pop td,#pop th{padding:5px 10px;white-space:nowrap}#pop td.qv b,#pop td.qv small{display:block;margin:0}#pop .in{display:inline-flex;gap:6px;align-items:center}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin-bottom:10px}.kv span{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -157,6 +167,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 <label class="sco"><input type="checkbox" id="alertStop"><span>An extractor stopped</span></label>
 <label class="sco"><input type="checkbox" id="alertSoon"><span>An extractor is about to stop</span></label>
 <label class="sco"><input type="checkbox" id="alertStore"><span>Storage is about to fill up (forecast)</span></label>
+<label class="sco"><input type="checkbox" id="alertRaid"><span>A skyhook on one of my planets is open to raiding</span></label>
 <label for="alertHours">Hours of warning</label><input id="alertHours" type="number" min="0.5" step="0.5" style="max-width:120px">
 <p class="mute">Click Save settings above after changing these. Saving a blank webhook turns alerts off.</p>
 <details><summary>Recent alerts</summary><div id="alog" class="mute"></div></details></div>
@@ -171,17 +182,18 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 </section>
 </main>
 <dialog id="scopes"></dialog>
-<script src="core.js?v=c2de433f"></script>
+<div id="pop" role="tooltip"></div>
+<script src="core.js?v=5e936cab"></script>
 <script>
 {
-const C=window.PICore,{ITEMS,BYID,dur,cycOut,analyze,simPlanet}=C;
+const C=window.PICore,{ITEMS,BYID,dur,cycOut,analyze,simPlanet,plan,colony,COST,LINK}=C;
 const ESI='https://esi.evetech.net/latest';
 const SKILLS={2505:'Command Center Upgrades',2495:'Interplanetary Consolidation',2406:'Planetology',2403:'Advanced Planetology',13279:'Remote Sensing',33467:'Customs Code Expertise'};
 const TRADE={16622:'Accounting',3446:'Broker Relations'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},alertStop:true,alertSoon:true,alertStore:true,alertHours:2};
+const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},alertStop:true,alertSoon:true,alertStore:true,alertHours:2,alertRaid:false,hooks:{}};
 let cfg={...DEF},cfg0={...DEF},chars=[],data={planets:[],skills:{},at:null},prices={regionName:'',at:null,p:{}},names={},srv={rev:0,busy:'',errors:[]},ready=false;
 let view='overview';
 
@@ -320,7 +332,7 @@ const subs=`<div class="subs">${['overview','details','data'].map(x=>`<button da
 let body='';
 if(sub==='overview'&&sel.planet&&scope[0]){body=planetPage(scope[0].p,scope[0].a)}
 else if(sub==='overview'){
-const stalls=scope.flatMap(({p,a})=>a.groups.filter(g=>g.stalled).map(g=>({p,g})));
+const stalls=scope.flatMap(({p,a})=>a.groups.filter(g=>g.stalled===g.count).map(g=>({p,g})));
 const flows=scope.filter(({a})=>a.fullAt<Date.now()+864e5);
 const tc={};for(const{p}of scope)tc[p.type]=(tc[p.type]||0)+1;
 const mix=[{},{},{},{},{}];for(const{a}of scope){for(const e of a.ex)mix[0][e.prod]=(mix[0][e.prod]||0)+e.rate;for(const g of a.groups){const t=ITEMS[g.name]?.t;if(t)mix[t][g.name]=(mix[t][g.name]||0)+g.run}}
@@ -332,15 +344,7 @@ body=`<div class="tri">
 <div class="quad">${['P0 output mix','P1 output mix','P2 output mix','P3 output mix','P4 output mix'].map((h,i)=>i<3||Object.keys(mix[i]).length?mixCard(h,Object.entries(mix[i]).sort((x,y)=>y[1]-x[1])):'').join('')}</div>
 <div class="card scroll"><h3>Extractor control units</h3><table><thead><tr><th>Character</th><th>Planet</th><th>Product</th><th class="n">Heads</th><th class="n">Qty / cycle</th><th class="n">Avg / h</th><th>Time left</th><th class="n">Cycles left</th><th>Expiry</th></tr></thead><tbody>
 ${ecus.map(({p,e})=>`<tr><td>${esc(p.charName)}</td><td>${esc(p.name)} <span class="mute">${esc(p.type)}</span></td><td>${esc(e.prod)}</td><td class="n">${e.heads}</td><td class="n">${fmt(e.qty)}</td><td class="n">${fmt(e.rate)}</td><td class="${e.left<=0?'bad':e.left<6*36e5?'warn':''}">${dur(e.left)}</td><td class="n">${Math.max(0,e.left/1000/e.cyc).toFixed(1)}</td><td>${when(e.exp)}</td></tr>`).join('')}</tbody></table></div>`}
-if(sub==='details'){const d=cfg.haulDays;
-body=`<div class="daybar">${[1,2,3,7,14].map(x=>`<button data-days="${x}" class="${d===x?'on':''}">${x} day${x>1?'s':''}</button>`).join('')}<span class="mute">Bring = imports needed, Fetch = output to collect, over ${d} day${d>1?'s':''}</span></div>
-<div class="card scroll"><table class="det"><thead><tr><th>Planet</th><th>Status</th><th>Bring</th><th>Fetch</th><th>Storage</th><th>Extractors end</th></tr></thead><tbody>
-${scope.map(({p,a})=>{const st=a.cap?a.used/a.cap:0;return`<tr><td><b>${esc(p.name)}</b> <span class="mute">${esc(ttl(p.type))} · ${esc(p.charName)}</span></td>
-<td><span title="Extractors">ECU ${a.cnt.ecu}</span> · <span title="Factories">Fac ${a.cnt.fac}</span> · <span title="Launchpads/storage">Pad ${a.cnt.pads}</span> · <span class="${a.cnt.stall?'bad':'mute'}" title="Idle factories">Idle ${a.cnt.stall}</span></td>
-<td>${Object.entries(a.imp).map(([n,r])=>`<span class="chip">${esc(n)} ${fmt(r*24*d)}</span>`).join('')||'<span class="mute">–</span>'}</td>
-<td>${a.products.map(x=>`<span class="chip">${esc(x.n)} ${fmt(x.rate*24*d)}</span>`).join('')||'<span class="mute">–</span>'}</td>
-<td><div class="bar" title="${fmt(a.used)} / ${fmt(a.cap)} m³"><i style="width:${Math.min(100,st*100)}%;background:${st>.9?'var(--bad)':st>.7?'var(--warn)':'var(--acc)'}"></i></div><small class="mute">${Math.round(st*100)}%</small></td>
-<td class="${a.minLeft==null?'mute':a.minLeft<=0?'bad':a.minLeft<6*36e5?'warn':''}">${a.minLeft==null?'–':dur(a.minLeft)}</td></tr>`}).join('')}</tbody></table></div>`}
+if(sub==='details')body=detailsBody(scope);
 if(sub==='data'){const rows=[];const now=Date.now();
 for(const{p,a}of scope)for(const e of a.ex)for(let k=0;k<e.n;k++){const st=e.inst+k*e.cyc*1000,u=cycOut(e.qty,k,e.cyc);rows.push([p.charName,p.name,e.prod,e.heads,k+1,st,st+e.cyc*1000,u,u*3600/e.cyc,st+e.cyc*1000<=now?'done':st<=now?'running':'future'])}
 rows.sort((x,y)=>x[5]-y[5]);ecuRows=rows;
@@ -348,8 +352,8 @@ body=`<div class="card scroll"><h3>Extraction by cycle <span class="mute">${fmt(
 <table><thead><tr><th>Character</th><th>Planet</th><th>Product</th><th class="n">Heads</th><th class="n">Cycle</th><th>Start</th><th>End</th><th class="n">Units</th><th class="n">Rate / h</th><th>Phase</th></tr></thead><tbody>
 ${rows.slice(0,600).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td><td>${when(r[5])}</td><td>${when(r[6])}</td><td class="n">${fmt(r[7])}</td><td class="n">${fmt(r[8])}</td><td class="${r[9]==='running'?'ok':'mute'}">${r[9]}</td></tr>`).join('')}</tbody></table></div>`}
 if(!P.length)body=empty();
-$('#v-planets').innerHTML=`<div class="pl">${side}<div><h2 style="margin-top:0">Planets / ${esc(title||'')}</h2>${subs}${body}</div></div>`;
-const pf=$('#pf');pf.oninput=()=>{pfilter=pf.value;const pos=pf.selectionStart;renderPlanets(P);const n=$('#pf');n.focus();n.setSelectionRange(pos,pos)};
+hidePop();$('#v-planets').innerHTML=sub==='details'?`<div><div class="mhd" style="justify-content:flex-start;align-items:center"><h2 style="margin:0">Planets / ${esc(title||'')}</h2>${subs}</div>${body}</div>`:`<div class="pl">${side}<div><h2 style="margin-top:0">Planets / ${esc(title||'')}</h2>${subs}${body}</div></div>`;
+if(sub==='details')wireDetails(P);const pf=$('#pf');if(pf)pf.oninput=()=>{pfilter=pf.value;const pos=pf.selectionStart;renderPlanets(P);const n=$('#pf');n.focus();n.setSelectionRange(pos,pos)};
 document.querySelectorAll('[data-all]').forEach(e=>e.onclick=()=>{sel={char:null,planet:null};renderPlanets(P)});
 document.querySelectorAll('[data-char]').forEach(e=>e.onclick=()=>{sel={char:+e.dataset.char,planet:null};renderPlanets(P)});
 document.querySelectorAll('[data-planet]').forEach(e=>e.onclick=()=>{sel={char:null,planet:+e.dataset.planet};renderPlanets(P)});
@@ -397,9 +401,10 @@ document.addEventListener('click',e=>{const t=e.target.closest?.('[data-yp],[dat
 if(t.dataset.ysync){refreshAll([+t.dataset.ysync]);return}sel={char:null,planet:+t.dataset.yp};sub='overview';show('planets')});
 
 let aq='',atiers=[1,1,1,1,1],asort=['v',-1];
+function hookName(loc){for(const[pid,l]of Object.entries(cfg.hooks||{}))if(+l===loc){const p=data.planets.find(x=>x.id===+pid);if(p)return'Skyhook at '+p.name}return''}
 function renderAssets(){const el=$('#v-assets'),A=[];
 for(const c of chars)for(const x of(data.assets?.[c.id]||[])){const it=ITEMS[x.n],L=names['loc'+x.loc]||{},pr=prices.p[x.n]?.price||0;
-A.push({c:c.name,n:x.n,t:it.t,q:x.q,vol:x.q*it.v,val:x.q*pr,loc:L.n||'Unknown location',sys:L.s?names['sys'+L.s]||'':''})}
+A.push({c:c.name,n:x.n,t:it.t,q:x.q,vol:x.q*it.v,val:x.q*pr,loc:hookName(x.loc)||L.n||'Unknown location',sys:L.s?names['sys'+L.s]||'':''})}
 const has=Object.keys(data.assets||{}).length,notes=chars.filter(c=>/Assets/.test(data.sync?.[c.id]?.note||'')).map(c=>c.name);
 const q=aq.toLowerCase(),rows=A.filter(r=>atiers[r.t]&&(!q||[r.c,r.n,r.loc,r.sys].some(v=>v.toLowerCase().includes(q))));
 const k=asort[0];rows.sort((a,b)=>(typeof a[k]==='string'?a[k].localeCompare(b[k]):a[k]-b[k])*asort[1]);
@@ -417,6 +422,90 @@ ${rows.map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.n)}</td><td><span class="tier
 const i=$('#aq');i.oninput=()=>{aq=i.value;renderAssets();const n=$('#aq');n.focus();n.setSelectionRange(aq.length,aq.length)};
 el.querySelectorAll('[data-at]').forEach(b=>b.onchange=()=>{atiers[+b.dataset.at]=b.checked?1:0;renderAssets()});
 el.querySelectorAll('[data-as]').forEach(h=>h.onclick=()=>{const f=h.dataset.as;asort=asort[0]===f?[f,-asort[1]]:[f,typeof A[0]?.[f]==='string'?1:-1];renderAssets()})}
+
+/* ---------- details grid ---------- */
+let det={day:0,vol:false,tier:true,upkeep:true,sev:0,q:'',shut:{},...LS.get('pi.det',{}),q:''};let POPS={},planCache={k:'',m:{}};
+const saveDet=()=>LS.set('pi.det',{...det,q:undefined});
+const I=d=>`<svg class="ic" viewBox="0 0 16 16">${d}</svg>`;
+const ICO={cc:I('<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="1.6" class="f"/>'),head:I('<path d="M8 1.5v8M5 6.8l3 3 3-3M2 13.5h12"/>'),ecu:I('<path d="M8 10V2M5 4.8 8 2l3 2.8M2.5 9v4.5h11V9"/>'),
+basic:I('<path d="M8 1.5 13.6 4.7v6.6L8 14.5 2.4 11.3V4.7z"/><circle cx="8" cy="8" r="1.8"/>'),adv:I('<path d="M8 1.5 13.6 4.7v6.6L8 14.5 2.4 11.3V4.7z"/><circle cx="8" cy="8" r="3.4"/><circle cx="8" cy="8" r="1" class="f"/>'),high:I('<path d="M5.4 1.8h5.2l3.6 3.6v5.2l-3.6 3.6H5.4l-3.6-3.6V5.4z"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5"/>'),
+store:I('<path d="M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7zM2 4.7l6 3.2 6-3.2M8 7.9v6.6"/>'),pad:I('<path d="M8 1.2c2 1.8 2.6 4 2.6 6.4v2.6H5.4V7.6C5.4 5.2 6 3 8 1.2zM5.4 8.4 3 11v2.2h10V11l-2.4-2.6"/>'),up:I('<circle cx="8" cy="8" r="6.3"/><path d="M8 11.4V5M5.6 7.2 8 4.8l2.4 2.4"/>'),down:I('<circle cx="8" cy="8" r="6.3"/><path d="M8 4.6V11M5.6 8.8 8 11.2l2.4-2.4"/>')};
+ICO.hook=I('<circle cx="8" cy="3" r="1.6"/><path d="M8 4.6v9M5 6.8h6M2.6 9.4c.4 2.8 2.6 4.4 5.4 4.4s5-1.6 5.4-4.4"/>');
+const KIND=[['cc','Command centre'],['head','ECU heads'],['ecu','Extractors (ECU)'],['basic','Basic factories'],['adv','Advanced factories'],['high','High-tech factories'],['store','Storage'],['pad','Launchpads']];
+const PTYPE={barren:2016,temperate:11,oceanic:2014,lava:2015,gas:13,ice:12,storm:2017,plasma:2063};
+const img=(id,s=20)=>`<img class="ii" width="${s}" height="${s}" loading="lazy" alt="" src="https://images.evetech.net/types/${id}/icon?size=32">`;
+const iname=n=>`<span class="in">${img(ITEMS[n].id)}<span class="tier t${ITEMS[n].t}">P${ITEMS[n].t}</span> ${esc(n)}</span>`;
+const m3=v=>(v>=100?fmt(v):(+v.toFixed(2)))+' m³',qv=(n,q)=>`<b>${fmt(q)}</b><small>${m3(q*ITEMS[n].v)}</small>`,amt=(n,q)=>det.vol?m3(q*ITEMS[n].v):fmt(q)+' u';
+const dayEnd=d=>{const x=new Date();x.setHours(24,0,0,0);x.setDate(x.getDate()+d);return+x},dayLab=d=>new Date(dayEnd(d)-1).toLocaleDateString([],{day:'2-digit',month:'short'});
+const ptab=(h,rows)=>`<table><thead><tr>${h.map((x,i)=>`<th class="${i&&!/^(Out|Ends|Status)/.test(x)?'n':''}">${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const none=t=>`<p class="mute" style="margin:4px 0">${t}</p>`;
+/* skyhook storage: EVE lists its goods as assets at a place it will not name, so match by name or by the player's own link */
+function hookOf(p){const m=cfg.hooks?.[p.id];if(m)return{loc:+m,by:'you'};for(const x of data.assets?.[p.char]||[]){const L=names['loc'+x.loc];if(L?.hook&&(L.n===p.name||L.n.startsWith(p.name+' ')))return{loc:x.loc,by:'name'}}return null}
+function hookStock(p){const h=hookOf(p),m={};if(h)for(const x of data.assets?.[p.char]||[])if(x.loc===h.loc)m[x.n]=(m[x.n]||0)+x.q;return m}
+function hookCands(cid){const used=new Set(Object.values(cfg.hooks||{}).map(Number)),m={};for(const x of data.assets?.[cid]||[]){const L=names['loc'+x.loc];if(L?.s&&!L.hook)continue;const o=m[x.loc]||(m[x.loc]={loc:x.loc,items:{},used:used.has(x.loc)});o.items[x.n]=(o.items[x.n]||0)+x.q}return Object.values(m)}
+function openHook(pid){const p=data.planets.find(x=>x.id===pid),d=$('#scopes'),cur=cfg.hooks?.[pid],own=new Set(p.pins.filter(x=>x.s).map(x=>x.s.n)),l=hookCands(p.char).filter(c=>!c.used||c.loc===+cur);
+d.innerHTML=`<h3>Skyhook · ${esc(p.name)}</h3><p class="mute">EVE does not say which planet these goods are at. Pick the place whose contents match what you left in this planet's skyhook.</p>
+${l.length?l.map(c=>`<label class="sco"><input type="radio" name="hk" value="${c.loc}" ${c.loc===+cur?'checked':''}><span>${Object.entries(c.items).slice(0,8).map(([n,q])=>fmt(q)+' '+esc(n)).join(', ')}${Object.keys(c.items).some(n=>own.has(n))?' <b class="ok">likely match</b>':''}</span></label>`).join(''):'<p>'+esc(p.charName)+' has no PI goods in an unnamed place right now. Move something from the launchpad to the skyhook, wait for the next refresh (EVE can lag by an hour), then try again.</p>'}
+<label class="sco"><input type="radio" name="hk" value="" ${cur?'':'checked'}><span>Not linked</span></label><div class="dact"><button class="btn" id="hkx">Cancel</button><button class="btn pri" id="hkok">Save</button></div>`;
+d.showModal();$('#hkx').onclick=()=>d.close();$('#hkok').onclick=()=>{const v=d.querySelector('[name=hk]:checked')?.value,h={...(cfg.hooks||{})};if(v)h[pid]=+v;else delete h[pid];cfg.hooks=h;planCache.k='';d.close();saveCfg();render()}}
+function hookCell(x,pk){const id=x.p.id,r=srv.raids?.[id],now=Date.now(),on=r&&r[1]>now,st=Object.entries(hookStock(x.p));
+return`<button class="cell" data-hook="${id}" ${pk(x.p.char+':'+id+':hook','Skyhook',()=>`<div class="kv"><span>Raid window</span><b class="${on?(r[0]<=now?'bad':'warn'):''}">${on?(r[0]<=now?'open now, until '+when(r[1]):when(r[0])+' to '+when(r[1])):'none announced'}</b><span>Your goods inside</span><b>${x.hk?(st.length?'':'nothing'):'not linked'}</b></div>${st.length?ptab(['Item','Units','Volume'],st.map(([n,q])=>`<tr><td>${iname(n)}</td><td class="n">${fmt(q)}</td><td class="n">${m3(q*ITEMS[n].v)}</td></tr>`)):''}<small>${x.hk?.by==='name'?'Matched to this planet by name.':'Click to '+(x.hk?'change':'choose')+' which stored goods belong to this planet.'} Raids are only announced for skyhooks holding reagents.</small>`)}>${ICO.hook}${x.hk?(st.length?st.slice(0,2).map(([n,q])=>`<span class="ch ${det.tier?'t'+ITEMS[n].t:''}">${img(ITEMS[n].id,18)}${amt(n,q)}</span>`).join(''):'<small class="mute">empty</small>'):'<small class="mute">link</small>'}${on?`<small class="${r[0]<=now?'bad':'warn'}">${r[0]<=now?'raidable now':'raid '+dur(r[0]-now)}</small>`:''}</button>`}
+function plans(P){const k=[srv.rev,det.day,det.upkeep,Math.floor(Date.now()/3e5)].join();if(planCache.k!==k)planCache={k,m:{}};const end=dayEnd(det.day);return P.map(({p,a})=>{const id=p.char+':'+p.id,x=planCache.m[id]||(planCache.m[id]={pl:plan(p,end,det.upkeep,hookStock(p)),co:colony(p),hk:hookOf(p)});return{p,a,...x}})}
+const sevOf=x=>{const c=x.a.cap&&x.pl.S.series.some(s=>s[1]>x.a.cap);return c||x.a.issues.some(i=>i[0]===2)?2:x.a.issues.some(i=>i[0]===1)?1:0};
+const POP={
+cc:({p,co})=>{const low=co.cpu/co.maxCpu<co.pg/co.maxPg?'CPU':'Power',row=([l,c,g])=>{const k=Math.max(0,Math.min(Math.floor(co.cpu/c),Math.floor(co.pg/g)));return`<tr><td>${l} <span class="mute">${fmt(c)} tf / ${fmt(g)} MW</span></td><td class="n ${k?'ok':'mute'}">${k?'+'+k:0}</td><td class="n">${co.cpu>=c?'<span class="mute">✓</span>':`<span class="warn">${fmt(c-co.cpu)} tf short</span>`}</td><td class="n">${co.pg>=g?'<span class="mute">✓</span>':`<span class="warn">${fmt(g-co.pg)} MW short</span>`}</td></tr>`};
+const lk=Math.max(0,Math.floor(Math.min((co.cpu-LINK.cpu)/LINK.cpuKm,(co.pg-LINK.pg)/LINK.pgKm)));
+return`<p>Room left on this colony.</p><div class="kv"><span>CPU left</span><b>${(co.cpu/co.maxCpu*100).toFixed(1)}% (${fmt(co.cpu)} tf)</b><span>Power left</span><b class="${co.pg/co.maxPg<.02?'warn':''}">${(co.pg/co.maxPg*100).toFixed(1)}% (${fmt(co.pg)} MW)</b><span>Command centre</span><b>Level ${co.lv}</b><span>Next upgrade</span><b>${co.next?`+${fmt(co.next[0])} tf, +${fmt(co.next[1])} MW`:'at maximum'}</b><span>Limited by</span><b>${low}</b><span>Links</span><b>${co.links==null?'unknown until the next refresh':co.links+' links, '+fmt(co.km)+' km'}</b></div>
+${ptab(['Add one of','Can add','CPU','Power'],[...Object.values(COST).map(row),`<tr><td>Link <span class="mute">${LINK.cpuKm} tf/km / ${LINK.pgKm} MW/km</span></td><td class="n ${lk?'ok':'mute'}">${lk?'+'+fmt(lk)+' km':0}</td><td></td><td></td></tr>`])}<small>Each row is an alternative, not a total. New buildings also need a link.${co.exact?'':' Link costs are approximate: this planet\'s exact size is not known yet.'}</small>`},
+head:({pl})=>pl.S.exs.length?ptab(['Extractor','Heads'],pl.S.exs.map(e=>`<tr><td>${iname(e.n)}</td><td class="n">${e.heads}</td></tr>`)):none('No extractors here.'),
+ecu:({pl,a})=>a.ex.length?ptab(['Resource','This cycle','In this window','Whole program','Started','Ends','Status'],a.ex.map(e=>{const k=Math.floor((Date.now()-e.inst)/1000/e.cyc),on=e.left>0,same=a.ex.filter(x=>x.prod===e.prod).length;return`<tr><td>${ITEMS[e.prod]?iname(e.prod):esc(e.prod)}</td><td class="n">${on?fmt(cycOut(e.qty,k,e.cyc)):'–'}</td><td class="n">${fmt((pl.S.prod[e.prod]||0)/same)}</td><td class="n">${fmt(e.total)}</td><td class="n">${when(e.inst)}</td><td>${when(e.exp)}</td><td class="${!on?'bad':e.left<6*36e5?'warn':'ok'}">${on?dur(e.left)+' left':'stopped'}</td></tr>`})):none('No extractors here.'),
+fac:(x,ts,l)=>{const f=x.pl.fac.filter(g=>ts.includes(g.t));return f.length?ptab(['In','Out','Factories','Used','Made','Running'],f.map(g=>`<tr><td>${g.r.in.map(([n])=>iname(n)).join('<br>')}</td><td>${iname(g.n)}</td><td class="n">${g.count}</td><td class="n">${g.r.in.map(([,q])=>fmt(g.runs*q)).join('<br>')}</td><td class="n"><b>${fmt(x.pl.S.prod[g.n]||0)}</b></td><td class="n ${g.busy<.5?'warn':''}">${Math.round(g.busy*100)}%</td></tr>`))+'<small>Used and made between now and the end of the selected day.</small>':none('No '+l+' with a recipe here.')},
+box:({a,pl},pad)=>{const l=a.stor.filter(s=>!s.cc&&/Launchpad/.test(s.t)===pad);if(!l.length)return none(pad?'No launchpads here.':'No storage here.');const pc=v=>(v/a.cap*100).toFixed(1)+'%',d=pl.ve-pl.vs;
+return ptab([pad?'Launchpad':'Storage','At EVE\'s last snapshot','Fill','Holds'],l.map((s,i)=>`<tr><td>${esc(s.t)}${l.length>1?' '+(i+1):''}</td><td class="n">${m3(s.used)} of ${fmt(s.cap)}</td><td class="n">${(s.used/s.cap*100).toFixed(1)}%</td><td class="n">${s.contents.filter(c=>BYID[c.type_id]).map(c=>`${fmt(c.amount)} ${esc(BYID[c.type_id].n)}`).join('<br>')||'empty'}</td></tr>`))
++`<h4>Forecast${a.stor.filter(s=>!s.cc).length>1?' for all storage and launchpads together':''}</h4>`+ptab(['Capacity','Now','By '+dayLab(det.day),'Change'],[`<tr><td>${fmt(a.cap)} m³</td><td class="n">${m3(pl.vs)} (${pc(pl.vs)})</td><td class="n ${pl.ve>a.cap?'bad':pl.ve>a.cap*.8?'warn':''}">${m3(pl.ve)} (${pc(pl.ve)})</td><td class="n">${d>=0?'+':''}${m3(d)}</td></tr>`])},
+bring:({pl})=>`<p>What to deliver to keep every factory running flat out until the end of ${dayLab(det.day)}.</p>`+(pl.bring.length?ptab(['Item','Factories want','On planet now','Made or extracted here','In skyhook','Bring'],pl.bring.map(b=>`<tr><td>${iname(b.n)}${b.imp?' <span class="warn">must import</span>':''}</td><td class="n qv">${qv(b.n,b.need)}</td><td class="n qv">${qv(b.n,b.have)}</td><td class="n qv">${qv(b.n,b.local)}</td><td class="n qv">${qv(b.n,b.hook)}</td><td class="n qv">${qv(b.n,b.q)}</td></tr>`))+`<small>Faded items are optional top-ups: the planet makes them itself, just not enough for 100%.</small>`:none('Nothing needed.')),
+fetch:({pl})=>`<p>Finished goods waiting by the end of ${dayLab(det.day)}.</p>`+(pl.fetch.length?ptab(['Item','On planet now','Added','Last batch','In skyhook','To collect'],pl.fetch.map(f=>`<tr><td>${iname(f.n)}</td><td class="n qv">${qv(f.n,f.st)}</td><td class="n qv">${qv(f.n,f.add)}</td><td class="n">${f.done?when(f.done):'–'}</td><td class="n qv">${qv(f.n,f.hook)}</td><td class="n qv">${qv(f.n,f.en)}</td></tr>`)):none('Nothing to collect.'))};
+const popFor=(x,k)=>k==='basic'?POP.fac(x,[1],'basic factories'):k==='adv'?POP.fac(x,[2,3],'advanced factories'):k==='high'?POP.fac(x,[4],'high-tech factories'):k==='store'?POP.box(x,false):k==='pad'?POP.box(x,true):POP[k](x);
+function detailsBody(scope){POPS={};const all=plans(scope),end=dayLab(det.day),q=det.q.toLowerCase();
+const xs=all.filter(x=>(!det.sev||sevOf(x)>=det.sev)&&(!q||[x.p.name,x.p.type,...x.pl.bring.map(b=>b.n),...x.pl.fetch.map(b=>b.n),...x.pl.fac.map(b=>b.n)].some(v=>v.toLowerCase().includes(q))));
+const pk=(k,t,f)=>{POPS[k]=()=>`<h4>${t}</h4>`+f();return`data-pop="${k}" aria-label="${esc(t)}"`};
+const chip=(b,v,dim)=>`<span class="ch ${det.tier?'t'+b.t:''} ${dim?'dim':''}">${img(b.n?ITEMS[b.n].id:0,18)}${amt(b.n,v)}</span>`;
+const cnt=(x,k)=>k==='cc'?x.co.lv:x.co.n[k],col=(x,k)=>k==='cc'?(x.co.pg<0||x.co.cpu<0?'bad':''):k==='ecu'?(x.a.ex.some(e=>e.left<=0)?'bad':x.a.ex.some(e=>e.left<6*36e5)?'warn':''):{basic:1,adv:1,high:1}[k]?(x.pl.fac.some(g=>(k==='basic'?g.t===1:k==='high'?g.t===4:g.t===2||g.t===3)&&g.busy<.5)?'warn':''):'';
+const bars=x=>['store','pad'].map(k=>{const l=x.a.stor.filter(s=>!s.cc&&/Launchpad/.test(s.t)===(k==='pad')),f=x.a.cap?x.pl.ve/x.a.cap:0;return l.length?`<button class="sb" ${pk(x.p.char+':'+x.p.id+':b'+k,k==='pad'?'Launchpads':'Storage',()=>popFor(x,k))}>${ICO[k]}${l.map(s=>`<span class="vb"><i style="height:${Math.max(3,Math.min(100,s.used/s.cap*100))}%"></i></span>`).join('')}${k==='pad'||!x.co.n.pad?`<small class="${f>1?'bad':f>.8?'warn':'mute'}">${x.a.cap?Math.round(x.pl.vs/x.a.cap*100)+' → '+Math.round(f*100)+'%':''}</small>`:''}</button>`:''}).join('');
+const sum=(l,f,v)=>{const m={};for(const x of l)for(const b of x.pl[f]){m[b.n]=(m[b.n]||0)+b[v]}return Object.entries(m).map(([n,q])=>({n,q,t:ITEMS[n].t})).sort((a,b)=>b.t-a.t||b.q-a.q)};
+const agg=(l,k,t,f,v)=>{const s=sum(l,f,v);return s.length?`<button class="cell" ${pk(k,t,()=>ptab(['Item','Units','Volume'],[...s.map(b=>`<tr><td>${iname(b.n)}</td><td class="n"><b>${fmt(b.q)}</b></td><td class="n">${m3(b.q*ITEMS[b.n].v)}</td></tr>`),`<tr class="tot"><td>Total</td><td></td><td class="n">${m3(s.reduce((a,b)=>a+b.q*ITEMS[b.n].v,0))}</td></tr>`]))}>${ICO[f==='bring'?'up':'down']}${s.slice(0,8).map(b=>`<span class="rd ${det.tier?'t'+b.t:''}">${img(ITEMS[b.n].id,20)}</span>`).join('')}${s.length>8?`<span class="rd">+${s.length-8}</span>`:''}</button>`:'<span class="mute">–</span>'};
+const days=[0,1,2,3,6,13];
+return`<div class="dtb"><div class="seg">${days.map(d=>`<button data-dd="${d}" class="${det.day===d?'on':''}">${dayLab(d)}</button>`).join('')}</div>
+<select id="dmore" aria-label="More days"><option value="">More…</option>${[4,5,7,10,17,20,27].map(d=>`<option value="${d}" ${det.day===d?'selected':''}>${dayLab(d)}</option>`).join('')}</select>
+<div class="seg"><button data-dv="0" class="${det.vol?'':'on'}">Units</button><button data-dv="1" class="${det.vol?'on':''}">Volume</button></div>
+<label class="tg"><input type="checkbox" id="dtier" ${det.tier?'checked':''}><span></span>Tier colours</label>
+<label class="tg" title="Extractors get restarted when they stop, and imported inputs never run out"><input type="checkbox" id="dup" ${det.upkeep?'checked':''}><span></span>Assume I restart extractors and deliver imports</label></div>
+<div class="dtb"><input id="dq" placeholder="Search planets or items…" value="${esc(det.q)}"><div class="seg"><button data-dc="0" class="${!sel.char&&!sel.planet?'on':''}">All</button>${chars.map(c=>`<button data-dc="${c.id}" class="${sel.char===c.id?'on':''}">${esc(c.name)}</button>`).join('')}</div>
+<div class="seg">${['All','Warnings','Critical'].map((l,i)=>`<button data-ds="${i}" class="${det.sev===i?'on':''}">${l}</button>`).join('')}</div></div>
+<div class="dgw"><div class="dg"><div class="dr dh"><span>Planet</span><span>Status</span><span>Bring by ${end}</span><span>Fetch by ${end}</span><span>Storage &amp; launchpads</span><span>Skyhook</span></div>
+${chars.map(c=>{const l=xs.filter(x=>x.p.char===c.id);if(!l.length)return'';const shut=det.shut[c.id];
+return`<div class="dr dc"><button class="dn" data-shut="${c.id}" aria-expanded="${!shut}"><img alt="" width="30" height="30" src="https://images.evetech.net/characters/${c.id}/portrait?size=64"><b>${esc(c.name)}</b><span class="cv">${shut?'▸':'▾'}</span></button>
+<span class="st">${KIND.map(([k,t])=>{const n=k==='cc'?l.length:l.reduce((s,x)=>s+x.co.n[k],0);return`<span class="si ${n?'':'z'}" title="${k==='cc'?'Planets':t}: ${n}">${ICO[k]}${n}</span>`}).join('')}</span>
+<span>${agg(l,c.id+':bring','Bring for all of '+esc(c.name)+"'s planets",'bring','q')}</span><span>${agg(l,c.id+':fetch','Fetch from all of '+esc(c.name)+"'s planets",'fetch','en')}</span>
+<span class="mute">${m3(l.reduce((s,x)=>s+x.pl.ve,0))} by ${end}</span><span></span></div>
+${shut?'':l.map(x=>{const id=c.id+':'+x.p.id,s=sevOf(x);return`<div class="dr"><button class="dn" data-dp="${x.p.id}" title="Open ${esc(x.p.name)}">${img(PTYPE[x.p.type]||0,22)}<b>${esc(x.p.name)}</b> <small class="mute">${esc(ttl(x.p.type))}</small><span class="dot ${s===2?'bad':s===1?'warnd':'ok'}"></span></button>
+<span class="st">${KIND.map(([k,t])=>{const n=cnt(x,k);return`<button class="si ${n||k==='cc'?'':'z'} ${col(x,k)}" ${pk(id+':'+k,t+(k==='cc'?': level ':': ')+n,()=>popFor(x,k))}>${ICO[k]}${n}</button>`}).join('')}</span>
+<span><button class="cell" ${pk(id+':bring','Bring',()=>POP.bring(x))}>${ICO.up}${x.pl.bring.map(b=>chip(b,b.q,!b.imp)).join('')||'<small class="mute">nothing</small>'}</button></span>
+<span><button class="cell" ${pk(id+':fetch','Fetch',()=>POP.fetch(x))}>${ICO.down}${x.pl.fetch.map(b=>chip(b,b.en)).join('')||'<small class="mute">nothing</small>'}</button></span>
+<span class="sbs">${bars(x)}</span><span>${hookCell(x,pk)}</span></div>`}).join('')}`}).join('')||'<div class="mute" style="padding:20px">No planets match.</div>'}</div></div>
+<p class="mute">Hover or tap any icon for details. Click a planet to open its page. Forecasts start from EVE's last snapshot of each colony.</p>`}
+function wireDetails(P){const re=()=>{saveDet();renderPlanets(P)},on=(s,f)=>document.querySelectorAll('#v-planets '+s).forEach(e=>e.onclick=()=>f(e.dataset,e));
+on('[data-dd]',d=>{det.day=+d.dd;re()});on('[data-dv]',d=>{det.vol=d.dv==='1';re()});on('[data-ds]',d=>{det.sev=+d.ds;re()});on('[data-dc]',d=>{sel={char:+d.dc||null,planet:null};re()});on('[data-shut]',d=>{det.shut[d.shut]=!det.shut[d.shut];re()});on('[data-hook]',d=>{hidePop();openHook(+d.hook)});on('[data-dp]',d=>{sel={char:null,planet:+d.dp};sub='overview';renderPlanets(P)});
+$('#dmore').onchange=e=>{if(e.target.value){det.day=+e.target.value;e.target.blur();re()}};$('#dtier').onchange=e=>{det.tier=e.target.checked;re()};$('#dup').onchange=e=>{det.upkeep=e.target.checked;re()};
+const q=$('#dq');q.oninput=()=>{det.q=q.value;const c=q.selectionStart;renderPlanets(P);const n=$('#dq');n.focus();n.setSelectionRange(c,c)}}
+/* hover windows */
+let popEl=null;function hidePop(){const d=$('#pop');if(d)d.style.display='none';popEl=null}
+function showPop(e){const f=POPS[e.dataset.pop],d=$('#pop');if(!f||popEl===e)return;popEl=e;d.innerHTML=f();d.style.display='block';d.style.left=d.style.top='0';
+const r=e.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,W=document.documentElement.clientWidth,H=document.documentElement.clientHeight,below=H-r.bottom-10;
+d.style.left=Math.max(8,Math.min(W-w-8,r.left-20))+'px';d.style.top=(h<=below||below>=r.top?Math.min(r.bottom+8,Math.max(8,H-h-8)):Math.max(8,r.top-h-8))+'px'}
+document.addEventListener('mouseover',e=>{const t=e.target.closest?.('[data-pop]');if(t)showPop(t);else if(popEl)hidePop()});
+document.addEventListener('focusin',e=>{const t=e.target.closest?.('[data-pop]');if(t)showPop(t)});document.addEventListener('focusout',hidePop);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop()});window.addEventListener('scroll',hidePop,true);document.addEventListener('error',e=>{if(e.target.classList?.contains('ii'))e.target.style.visibility='hidden'},true);
 
 /* ---------- single planet page ---------- */
 const niceN=v=>{const e=10**Math.floor(Math.log10(v||1)),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};

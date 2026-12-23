@@ -5,6 +5,8 @@ const{DatabaseSync}=require('node:sqlite');
 const core=require(process.env.CORE||path.join(__dirname,'core.js'));
 const{ITEMS,BYID,analyze,simPlanet,money}=core;
 const ESI=process.env.ESI_BASE||'https://esi.evetech.net/latest',SSO=process.env.SSO_BASE||'https://login.eveonline.com/v2/oauth';
+const ROOT=process.env.ESI_ROOT||'https://esi.evetech.net';
+const SDE=process.env.SDE_BASE||'https://sde.evetech.net/tranquility/latest';
 const DBFILE=process.env.DB||'/config/pi-manager.db',PORT=+(process.env.PORT||3000);
 const UA='PI-Manager/2 (+https://github.com/Dracoor/pi-manager)';
 const MIN=6e4,HOUR=36e5,DAY=864e5;
@@ -30,7 +32,7 @@ const q={};const sql=s=>q[s]||(q[s]=db.prepare(s));
 const kv={get(k,d){const r=sql('SELECT v FROM kv WHERE k=?').get(k);return r?JSON.parse(r.v):d},set(k,v){sql('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,JSON.stringify(v))}};
 function txn(f){db.exec('BEGIN');try{f();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
 
-const DEF={clientId:'',callback:'',hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},
+const DEF={clientId:'',callback:'',hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},hooks:{},alertRaid:false,
 alertStop:true,alertSoon:true,alertStore:true,alertHours:2};
 let cfg={...DEF,...kv.get('cfg',{})},data=kv.get('data',{planets:[],skills:{},sync:{},info:{},assets:{},at:null}),prices=kv.get('prices',{regionName:'',at:null,p:{}}),names=kv.get('names',{}),book=kv.get('book',null);
 for(const y of Object.values(data.sync||{}))delete y.busy;
@@ -65,9 +67,11 @@ const esi=async(p,c,o)=>(await esiR(p,c,o)).json();
 async function pages(p,cid){const r=await esiR(p+'?page=1',cid),n=Math.min(500,+(r.headers.get('x-pages')||1)),out=[await r.json()];let i=2;
 await Promise.all(Array.from({length:6},async()=>{while(i<=n){const k=i++;try{out.push(await esi(p+'?page='+k,cid))}catch(e){if(e.status!==404)throw e}}}));return out.flat()}
 async function nm(kind,id){const k=kind+id;if(names[k])return names[k];const o=await esi(`/universe/${kind}/${id}/`);return names[k]=kind==='schematics'?{n:o.schematic_name,c:o.cycle_time}:o.name}
+/* planet size is not in ESI; EVE's static data service has it */
+async function radius(id){const k='rad'+id;if(names[k])return names[k];try{const r=await fetch(`${SDE}/mapPlanets/${id}.json`,{headers:{'User-Agent':UA},signal:AbortSignal.timeout(15000)});const v=r.ok?+(await r.json()).radius:0;if(v>0)return names[k]=v;log('No radius for planet',id,r.status)}catch(e){log('Radius lookup:',e.message)}return null}
 async function org(kind,id){const k=kind+id;return names[k]||(names[k]=(await esi(`/${kind}/${id}/`)).name)}
 async function locName(id,cid){const k='loc'+id;if(names[k]&&!names[k].x)return;
-try{if(id>=1e12){const o=await esi(`/universe/structures/${id}/`,cid);names[k]={n:o.name,s:o.solar_system_id}}
+try{if(id>=1e12){const o=await esi(`/universe/structures/${id}/`,cid);names[k]={n:o.name,s:o.solar_system_id,...(o.type_id===81080?{hook:1}:{})}}
 else if(id>=6e7&&id<6.4e7){const o=await esi(`/universe/stations/${id}/`);names[k]={n:o.name,s:o.system_id}}
 else if(id>=3e7&&id<3.3e7)names[k]={n:'In space',s:id};else names[k]={n:'Unknown location',s:null}}
 catch(e){if(e.status===403||e.status===404)names[k]={n:'Unknown structure (no docking access)',s:null,x:Date.now()};return}
@@ -82,10 +86,10 @@ async function readChar(c){
 try{const p=await esi(`/characters/${c.id}/`);data.info[c.id]={corp:await org('corporations',p.corporation_id),al:p.alliance_id?await org('alliances',p.alliance_id):''}}catch{}
 const s=await esi(`/characters/${c.id}/skills/`,c.id),sk={};for(const k of s.skills)if(SKILL_IDS.has(k.skill_id))sk[k.skill_id]=k.active_skill_level;
 const pl=[];for(const p of await esi(`/characters/${c.id}/planets/`,c.id)){const d=await esi(`/characters/${c.id}/planets/${p.planet_id}/`,c.id),pins=[];
-for(const pin of d.pins){const o={type_id:pin.type_id,contents:pin.contents||[]};
+for(const pin of d.pins){const o={id:pin.pin_id,la:pin.latitude,lo:pin.longitude,type_id:pin.type_id,contents:pin.contents||[]};
 if(pin.extractor_details){o.ex=pin.extractor_details;o.install=pin.install_time;o.expiry=pin.expiry_time;o.lcs=pin.last_cycle_start}
 else{const sid=pin.schematic_id||pin.factory_details?.schematic_id;if(sid){o.s=await nm('schematics',sid);o.lcs=pin.last_cycle_start}else o.t=await nm('types',pin.type_id)}pins.push(o)}
-pl.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins})}
+pl.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins,links:(d.links||[]).map(l=>[l.source_pin_id,l.destination_pin_id,l.link_level||0]),radius:await radius(p.planet_id)})}
 const notes=[];
 if(has(c,S_REQ[2]))try{data.assets[c.id]=await readAssets(c)}catch(e){notes.push('Assets: '+e.message)}else notes.push('Assets need a new login');
 if(has(c,S_OPT.wallet))try{await readWallet(c)}catch(e){notes.push('Sales: '+e.message)}
@@ -128,12 +132,18 @@ if(!all)throw err;const by={};for(const o of all){if(!BYID[o.type_id])continue;c
 const at=Date.now(),sum=l=>l.reduce((a,x)=>a+x[1],0);txn(()=>{for(const[t,b]of Object.entries(by)){b.s.sort((x,y)=>x[0]-y[0]);b.b.sort((x,y)=>y[0]-x[0]);sql('INSERT OR REPLACE INTO sprice VALUES(?,?,?,?,?,?)').run(at,+t,b.s[0]?.[0]??null,b.b[0]?.[0]??null,sum(b.s),sum(b.b))}});
 book={at,id:st.id,o:by};kv.set('book',book);kv.set('names',names);bump()}
 
+/* public list of skyhooks that are, or soon will be, open to theft */
+let raids=kv.get('raids',{});
+async function loadRaids(){const r=await fetch(ROOT+'/skyhooks/raidable',{headers:{'User-Agent':UA,'X-Compatibility-Date':'2026-05-19'},signal:AbortSignal.timeout(30000)});if(!r.ok)throw new Error('skyhooks '+r.status);
+const mine=new Set(data.planets.map(p=>p.id)),n={};for(const s of(await r.json()).skyhooks||[])if(mine.has(s.planet_id))n[s.planet_id]=[Date.parse(s.theft_vulnerability.start),Date.parse(s.theft_vulnerability.end)];
+if(JSON.stringify(n)!==JSON.stringify(raids)){raids=n;kv.set('raids',n);bump()}}
+
 /* ---------- alerts ---------- */
 async function discord(lines,title){const u=kv.get('webhook','');if(!u)return false;const parts=[];let cur='**'+title+'**';for(const l of lines){if(cur.length+l.length>1800){parts.push(cur);cur=''}cur+='\n'+l}parts.push(cur);
 for(const c of parts){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'PI Manager',content:c,allowed_mentions:{parse:[]}}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('Discord answered '+r.status)}return true}
 function findAlerts(){const now=Date.now(),H=Math.max(.5,+cfg.alertHours||2)*HOUR,out=[],rel=t=>`<t:${Math.floor(t/1000)}:R>`;
 for(const c of chars())if(c.bad)out.push(['login:'+c.id+':'+c.exp,`🔑 **${c.name}** needs to log in again`]);
-for(const p of data.planets){const a=analyze(p);for(const e of a.ex){const k=p.id+':'+p.char+':'+e.prod+':'+e.exp;
+for(const p of data.planets){const rd=raids[p.id];if(cfg.alertRaid&&rd&&rd[1]>now&&rd[0]<now+H)out.push(['raid:'+p.id+':'+rd[0],`⚓ **${p.name}** (${p.charName}): skyhook can be raided from ${rel(rd[0])} until ${rel(rd[1])}`]);const a=analyze(p);for(const e of a.ex){const k=p.id+':'+p.char+':'+e.prod+':'+e.exp;
 if(e.left<=0){if(cfg.alertStop)out.push(['stop:'+k,`🔴 **${p.name}** (${p.charName}): ${e.prod} extractor stopped ${rel(e.exp)}`])}
 else if(e.left<H&&cfg.alertSoon)out.push(['soon:'+k,`🟠 **${p.name}** (${p.charName}): ${e.prod} extractor stops ${rel(e.exp)}`])}
 if(cfg.alertStore&&a.cap){p._cap=a.cap;const S=simPlanet(p);delete p._cap;if(S.over&&S.over<now+H)out.push(['full:'+p.id+':'+p.char+':'+p.last,`📦 **${p.name}** (${p.charName}): storage ${S.over<=now+MIN?'is probably full':'fills '+rel(S.over)}`])}}return out}
@@ -143,9 +153,10 @@ await discord(fresh.map(x=>x[1]),'PI Manager');for(const[k,t]of fresh)sql('INSER
 catch(e){log('alerts',e.message);lastErr.push({at:Date.now(),t:'Discord: '+e.message})}finally{alerting=false}}
 
 /* ---------- schedule ---------- */
-let nextAll=0,nextBook=0;
+let nextAll=0,nextBook=0,nextRaid=0;
 function tickJobs(){const now=Date.now();if(!chars().length||!cfg.clientId)return;
 if(cfg.auto&&now>=nextAll){nextAll=now+30*MIN;run('Refresh',()=>refresh())}
+if(now>=nextRaid&&data.planets.length){nextRaid=now+10*MIN;loadRaids().catch(e=>log('raids',e.message))}
 if(cfg.auto&&now>=nextBook&&prices.regionId){nextBook=now+HOUR;run(cfg.hub+' market',loadBook)}}
 function prune(){const n=Date.now();sql('DELETE FROM alerts WHERE at<?').run(n-90*DAY);
 sql('DELETE FROM sprice WHERE at<? AND at NOT IN (SELECT MAX(at) FROM sprice GROUP BY type,at/86400000)').run(n-60*DAY)}
@@ -154,7 +165,7 @@ sql('DELETE FROM sprice WHERE at<? AND at NOT IN (SELECT MAX(at) FROM sprice GRO
 const pend=new Map();
 const pub=c=>({id:c.id,name:c.name,bad:!!c.bad,scopes:Object.fromEntries([['base',S_REQ.every(s=>has(c,s))],...Object.entries(S_OPT).map(([k,s])=>[k,has(c,s)])])});
 const status=()=>({rev,busy,at:data.at,errors:lastErr,next:cfg.auto?nextAll:null});
-const state=()=>({...status(),cfg,chars:chars().map(pub),data,prices,names,hasWebhook:!!kv.get('webhook',''),alerts:sql('SELECT at,txt FROM alerts ORDER BY at DESC LIMIT 20').all(),bookAt:book?.at||null,bookName:book?names['loc'+book.id]?.n||null:null});
+const state=()=>({...status(),cfg,chars:chars().map(pub),data,prices,names,raids,hasWebhook:!!kv.get('webhook',''),alerts:sql('SELECT at,txt FROM alerts ORDER BY at DESC LIMIT 20').all(),bookAt:book?.at||null,bookName:book?names['loc'+book.id]?.n||null:null});
 function sales(){const orders=sql('SELECT * FROM orders ORDER BY issued DESC').all(),mine=new Set(orders.map(o=>o.id));
 for(const o of orders){const b=book&&book.id===o.loc?book.o[o.type]:null;if(b&&!o.buy){const l=b.s.find(x=>!mine.has(x[2]));o.low=l?l[0]:null;o.checked=true}}
 return{tx:sql('SELECT * FROM tx WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY),orders,daily:sql('SELECT * FROM daily ORDER BY day').all()}}
@@ -194,6 +205,6 @@ if(req.method==='POST'){if(req.headers['x-pi']!=='1')return send(403,{error:'For
 let n=0;const l=[];for await(const c of req){n+=c.length;if(n>1e6)return send(413,{error:'Too large'});l.push(c)}if(n)try{b=JSON.parse(Buffer.concat(l).toString())||{}}catch{return send(400,{error:'Bad JSON'})}}
 send(200,await f(u,b))}catch(e){if(!e.http)log(req.method,u.pathname,e.message);send(e.http||502,{error:e.message})}});
 srv.listen(PORT,process.env.BIND||'127.0.0.1',()=>log('PI Manager server on',srv.address().port,'database',DBFILE));
-nextAll=data.at?Math.max(Date.now()+5000,Date.parse(data.at)+30*MIN):0;prune();
+nextAll=data.at&&data.planets.every(p=>p.links)?Math.max(Date.now()+5000,Date.parse(data.at)+30*MIN):0;prune();
 setInterval(tickJobs,+(process.env.TICK||15000));setInterval(()=>{alertsCheck()},5*MIN);setInterval(prune,DAY);
 for(const s of['SIGTERM','SIGINT'])process.on(s,()=>{srv.close();db.close();process.exit(0)});

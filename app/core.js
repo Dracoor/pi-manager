@@ -27,35 +27,63 @@ const pads=stor.filter(s=>!s.cc),cap=pads.reduce((a,s)=>a+s.cap,0),used=pads.red
 const m3h=[...products,...raw].reduce((a,x)=>a+x.rate*x.vol,0),fullAt=m3h>0&&cap?last+(cap-used)/m3h*36e5:Infinity;
 const minLeft=ex.length?Math.min(...ex.map(e=>e.left)):null;
 for(const e of ex){if(e.left<=0)issues.push([2,`${e.prod} extractor stopped`]);else if(e.left<6*36e5)issues.push([1,`${e.prod} extractor ends in ${dur(e.left)}`])}
-for(const g of groups)if(g.stalled)issues.push([1,`${g.stalled}/${g.count} ${g.name} idle at last snapshot`]);
+for(const g of groups)if(g.stalled===g.count)issues.push([1,`${g.stalled}/${g.count} ${g.name} idle at last snapshot`]);
 if(fullAt<now)issues.push([2,'Storage probably full']);else if(fullAt<now+864e5)issues.push([1,'Storage full in '+dur(fullAt-now)]);
 if(imports.size)issues.push([0,'Needs imports: '+[...imports].join(', ')]);
 const cnt={ecu:ex.length,fac:groups.reduce((t,g)=>t+g.count,0),stall:groups.reduce((t,g)=>t+g.stalled,0),pads:stor.filter(x=>!x.cc).length};
 return{ex,groups,stor,products,raw,cap,used,fullAt,minLeft,issues,imports,imp,cnt}}
-function simPlanet(p){const now=Date.now(),T0=Math.min(now,Date.parse(p.last)||now),exs=[],facs=[],inv={},start={};
+/* o: {end, upkeep}. upkeep = extractors are restarted when they stop and imported inputs never run out */
+function simPlanet(p,o={}){const now=Date.now(),T0=Math.min(now,Date.parse(p.last)||now),exs=[],facs=[],inv={},start={};
 for(const pin of p.pins){for(const c of pin.contents||[]){const it=BYID[c.type_id];if(it)inv[it.n]=(inv[it.n]||0)+c.amount}
 if(pin.ex){const d=pin.ex,it=BYID[d.product_type_id];if(!it)continue;const inst=Date.parse(pin.install),exp=Date.parse(pin.expiry),cyc=d.cycle_time*1000;
 exs.push({n:it.n,inst,exp,cyc,qty:d.qty_per_cycle,heads:d.heads?.length||0,cycles:Math.max(0,Math.round((exp-inst)/cyc))})}
 else if(pin.s){const r=ITEMS[pin.s.n];if(!r?.in)continue;const c=pin.s.c*1000,l=pin.lcs?Date.parse(pin.lcs):0;facs.push({n:pin.s.n,t:r.t,r,c,busy:l&&l+c>T0?l+c:0,iv:l?[[l,l+c,1]]:[]})}}
 facs.sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n));
-const end=Math.min(now+7*864e5,Math.max(now+864e5,...exs.map(e=>e.exp))),prod={},cons={},series=[],step=now-T0>10*864e5?3e5:6e4;
+const end=o.end||Math.min(now+7*864e5,Math.max(now+864e5,...exs.map(e=>e.exp))),prod={},cons={},series=[],last={},runs={},step=end-T0>4*864e5?3e5:6e4;
+const local=new Set([...exs.map(e=>e.n),...facs.map(f=>f.n)]),free=n=>o.upkeep&&!local.has(n);for(const e of exs)e.rs=e.inst;
 const kx=exs.map(e=>Math.max(0,Math.floor((T0-e.inst)/e.cyc)));let busyT=0,over=null,live=false,i=0;
 const vol=()=>Object.entries(inv).reduce((s,[n,q])=>s+q*(ITEMS[n]?.v||0),0);
 for(let t=T0;t<=end;t+=step){
-exs.forEach((e,j)=>{while(kx[j]<e.cycles&&e.inst+(kx[j]+1)*e.cyc<=t){const u=cycOut(e.qty,kx[j],e.cyc/1000);inv[e.n]=(inv[e.n]||0)+u;if(live)prod[e.n]=(prod[e.n]||0)+u;kx[j]++}});
-for(const f of facs){if(f.busy&&f.busy<=t){inv[f.n]=(inv[f.n]||0)+f.r.o;if(live)prod[f.n]=(prod[f.n]||0)+f.r.o;f.busy=0}
-if(!f.busy&&f.r.in.every(([n,q])=>(inv[n]||0)>=q)){for(const[n,q]of f.r.in){inv[n]-=q;if(live)cons[n]=(cons[n]||0)+q}f.busy=t+f.c;f.iv.push([t,t+f.c,0])}
+exs.forEach((e,j)=>{for(;;){if(kx[j]>=e.cycles){if(!o.upkeep||!e.cycles)break;e.rs=Math.max(e.rs+e.cycles*e.cyc,now);kx[j]=0}
+if(e.rs+(kx[j]+1)*e.cyc>t)break;const u=cycOut(e.qty,kx[j],e.cyc/1000);inv[e.n]=(inv[e.n]||0)+u;if(live){prod[e.n]=(prod[e.n]||0)+u;last[e.n]=t}kx[j]++}});
+for(const f of facs){if(f.busy&&f.busy<=t){inv[f.n]=(inv[f.n]||0)+f.r.o;if(live){prod[f.n]=(prod[f.n]||0)+f.r.o;last[f.n]=t}f.busy=0}
+if(!f.busy&&f.r.in.every(([n,q])=>(inv[n]||0)>=q||free(n))){if(live)runs[f.n]=(runs[f.n]||0)+1;for(const[n,q]of f.r.in){inv[n]=Math.max(0,(inv[n]||0)-q);if(live)cons[n]=(cons[n]||0)+q}f.busy=t+f.c;f.iv.push([t,t+f.c,0])}
 if(live&&f.busy)busyT+=step}
 if(!live&&t+step>now){live=true;Object.assign(start,inv)}
 if(live&&i++%15===0){const v=vol();series.push([t,v,{...inv}]);if(over==null&&p._cap&&v>p._cap)over=t}}
-return{now,end,exs,facs,prod,cons,start,inv,series,over,util:facs.length?busyT/(facs.length*(end-now)):0}}
+return{now,end,exs,facs,prod,last,runs,cons,start,inv,series,over,util:facs.length?busyT/(facs.length*(end-now)):0}}
 
+/* what to bring and fetch between now and end */
+/* hook = goods waiting in the planet's skyhook, {item: units} */
+function plan(p,end,upkeep,hook={}){const S=simPlanet(p,{end,upkeep}),sec=(end-S.now)/1000,made={},need={},one={},fac={};
+for(const f of S.facs){const g=fac[f.n]||(fac[f.n]={n:f.n,t:f.t,r:f.r,c:f.c/1000,count:0});g.count++}
+for(const g of Object.values(fac)){const k=Math.floor(g.count*sec/g.c);made[g.n]=k*g.r.o;g.runs=S.runs[g.n]||0;g.busy=k?Math.min(1,g.runs/k):0;for(const[n,q]of g.r.in){need[n]=(need[n]||0)+k*q;one[n]=q}}
+const mined=new Set(S.exs.map(e=>e.n)),bring=[],fetch=[];
+for(const[n,d]of Object.entries(need)){const have=S.start[n]||0,local=(mined.has(n)?S.prod[n]||0:0)+(made[n]||0),hk=hook[n]||0,b=d-have-local-hk;if(b>=one[n])bring.push({n,t:ITEMS[n].t,need:d,have,local,hook:hk,q:Math.ceil(b),imp:!mined.has(n)&&!made[n]})}
+bring.sort((a,b)=>b.imp-a.imp||a.t-b.t||b.q-a.q);
+for(const n of new Set([...Object.keys(S.start),...Object.keys(S.prod),...Object.keys(hook)])){if(n in need||!ITEMS[n])continue;const st=S.start[n]||0,hk=hook[n]||0,en=(S.inv[n]||0)+hk;if(en>=1)fetch.push({n,t:ITEMS[n].t,st,hook:hk,add:S.prod[n]||0,en,done:S.last[n]||null})}
+fetch.sort((a,b)=>b.t-a.t||b.en-a.en);const vol=o=>Object.entries(o).reduce((s,[n,q])=>s+q*(ITEMS[n]?.v||0),0);
+return{S,fac:Object.values(fac).sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n)),bring,fetch,vs:vol(S.start),ve:vol(S.inv)}}
+/* CPU and power, from EVE's own item attributes */
+const CC=[[1675,6000],[7057,9000],[12136,12000],[17215,15000],[21315,17000],[25415,19000]];
+const COST={head:['ECU head',110,550],ecu:['ECU',400,2600],basic:['Basic factory',200,800],adv:['Advanced factory',500,700],high:['High-tech factory',1100,400],store:['Storage',500,700],pad:['Launchpad',3600,700]};
+const LINK={cpu:15,pg:10,cpuKm:.2,pgKm:.15,cpuLv:1.4,pgLv:1.2};
+function colony(p){const n={head:0,ecu:0,basic:0,adv:0,high:0,store:0,pad:0},at={};
+for(const x of p.pins){if(x.id)at[x.id]=x;const t=x.t||'';
+if(x.ex){n.ecu++;n.head+=x.ex.heads?.length||0}else if(x.s){const r=ITEMS[x.s.n]?.t;n[r===1?'basic':r===4?'high':'adv']++}
+else if(/Extractor Control/.test(t))n.ecu++;else if(/Basic Industry/.test(t))n.basic++;else if(/Advanced Industry/.test(t))n.adv++;else if(/High-Tech/.test(t))n.high++;else if(/Storage/.test(t))n.store++;else if(/Launchpad/.test(t))n.pad++}
+let cpu=0,pg=0;for(const k in n){cpu+=n[k]*COST[k][1];pg+=n[k]*COST[k][2]}
+const known=Array.isArray(p.links);let km=0;for(const[a,b,l]of p.links||[]){const A=at[a],B=at[b];let d=0;
+if(A&&B&&A.la!=null&&B.la!=null){const c=Math.cos(A.la)*Math.cos(B.la)+Math.sin(A.la)*Math.sin(B.la)*Math.cos(A.lo-B.lo);d=Math.acos(Math.max(-1,Math.min(1,c)))*(p.radius||5e6)/1000}
+km+=d;cpu+=LINK.cpu+LINK.cpuKm*d*(l+1)**LINK.cpuLv;pg+=LINK.pg+LINK.pgKm*d*(l+1)**LINK.pgLv}
+const lv=Math.max(0,Math.min(5,p.level||0)),[mc,mp]=CC[lv];
+return{n,lv,cpu:mc-cpu,pg:mp-pg,maxCpu:mc,maxPg:mp,next:lv<5?[CC[lv+1][0]-mc,CC[lv+1][1]-mp]:null,links:known?p.links.length:null,km,exact:known&&!!p.radius}}
 /* C = {cfg,data,prices,chars} */
 function salesTax(C,cid){return C.cfg.sales*(1-0.11*(C.data.skills?.[cid]?.[16622]??0))}
 function brokerFee(C,cid){const v=C.cfg.brokerBy?.[cid];return v===undefined||v===''||v===null?C.cfg.broker:+v}
 function sellerOf(C,cid){const t=C.cfg.shipTo?.[cid];return t&&C.chars.some(c=>c.id===t)?t:cid}
 function money(C,p,a,days,who0){let gross=0,tax=0;for(const x of a.products){const q=x.rate*24*days,pr=C.prices.p[x.n]?.price||0;gross+=q*pr;tax+=q*x.base*C.cfg.skyhook/100}
 const who=who0??sellerOf(C,p.char),fees=gross*(salesTax(C,who)+brokerFee(C,who))/100;return{gross,tax,fees,net:gross-tax-fees}}
-const api={ITEMS,BYID,dur,cycOut,analyze,simPlanet,salesTax,brokerFee,sellerOf,money};
+const api={plan,colony,COST,LINK,ITEMS,BYID,dur,cycOut,analyze,simPlanet,salesTax,brokerFee,sellerOf,money};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PICore=api;
 })(typeof window!=='undefined'?window:globalThis);
