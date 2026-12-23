@@ -55,6 +55,19 @@ ol li,ul li{margin:4px 0}
 .chip{display:inline-block;background:#0c0f12;border:1px solid var(--line);border-radius:12px;padding:1px 8px;margin:2px;font-size:12px;white-space:nowrap}
 .det td{white-space:normal;vertical-align:top}
 @media(max-width:800px){.pl{grid-template-columns:1fr}.side{position:static;max-height:none}}
+.cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px}.cbar #cq{flex:0 1 300px}
+.tg{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--ink)}.tg input{display:none}.tg span{width:38px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:.15s}
+.tg span:after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s}.tg input:checked+span{background:var(--acc)}.tg input:checked+span:after{left:21px}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;color:var(--mute)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.cc{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column}
+.cch{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}.cch img{width:64px;height:64px;border-radius:6px}.cch b{font-size:17px}.cch .mute{font-size:13px}
+.compact .cch img{width:40px;height:40px}.ccs{padding:10px 12px 4px}.ccs.trade{padding-top:4px;border-top:1px dashed var(--line);margin:0 12px;padding-left:0;padding-right:0}
+.sk{display:flex;justify-content:space-between;align-items:center;padding:2px 0}.sq{display:inline-flex;gap:4px}.sq i{width:14px;height:14px;border-radius:3px;background:#0b0e12;border:1px solid var(--line)}.sq i.on{background:var(--acc);border-color:var(--acc)}
+.ccm{display:flex;justify-content:space-between;padding:8px 12px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}.ccm b{color:var(--ink)}.ccm b.warn{color:var(--warn)}
+.ccf{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);margin-top:auto;font-size:13px}
+.dot.run{background:var(--acc)}.dot.idle{background:#5b8bd6}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
+.ib{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:6px;width:34px;height:30px;cursor:pointer}.ib:hover{border-color:var(--acc)}.ib.del:hover{border-color:var(--bad)}
 </style>
 </head>
 <body>
@@ -85,8 +98,9 @@ ol li,ul li{margin:4px 0}
 <div><label for="callback">Callback URL (must match your EVE application exactly)</label><input id="callback"></div>
 <div><label for="hub">Selling system (prices use its region)</label><input id="hub"></div>
 <div><label for="days">Days in income period</label><input id="days" type="number" min="1" step="1"></div>
-<div><label for="sales">Market sales tax %</label><input id="sales" type="number" step="0.1"></div>
-<div><label for="broker">Broker fee % (0 if selling to buy orders)</label><input id="broker" type="number" step="0.1"></div>
+<div><label for="sales">Base sales tax % (before Accounting skill; 7.5 today)</label><input id="sales" type="number" step="0.1"></div>
+<div><label for="seller">Character who sells (sales tax uses their Accounting)</label><select id="seller"></select></div>
+<div><label for="broker">Broker fee + SCC surcharge % (0 if selling to buy orders)</label><input id="broker" type="number" step="0.1"></div>
 <div><label for="skyhook">Skyhook / customs export tax %</label><input id="skyhook" type="number" step="0.1"></div>
 <div><label for="plex">PLEX price (ISK each)</label><input id="plex" type="number" step="1000"></div>
 <div><label for="plexN">PLEX needed per month</label><input id="plexN" type="number" step="1"></div>
@@ -118,13 +132,14 @@ ol li,ul li{margin:4px 0}
 const ITEMS={"Aqueous Liquids":{"id":2268,"t":0,"v":0.005,"b":5},"Autotrophs":{"id":2305,"t":0,"v":0.005,"b":5},"Base Metals":{"id":2267,"t":0,"v":0.005,"b":5},"Carbon Compounds":{"id":2288,"t":0,"v":0.005,"b":5},"Complex Organisms":{"id":2287,"t":0,"v":0.005,"b":5},"Felsic Magma":{"id":2307,"t":0,"v":0.005,"b":5},"Heavy Metals":{"id":2272,"t":0,"v":0.005,"b":5},"Ionic Solutions":{"id":2309,"t":0,"v":0.005,"b":5},"Microorganisms":{"id":2073,"t":0,"v":0.005,"b":5},"Noble Gas":{"id":2310,"t":0,"v":0.005,"b":5},"Noble Metals":{"id":2270,"t":0,"v":0.005,"b":5},"Non-CS Crystals":{"id":2306,"t":0,"v":0.005,"b":5},"Planktic Colonies":{"id":2286,"t":0,"v":0.005,"b":5},"Reactive Gas":{"id":2311,"t":0,"v":0.005,"b":5},"Suspended Plasma":{"id":2308,"t":0,"v":0.005,"b":5},"Water":{"id":3645,"t":1,"v":0.19,"b":400,"in":[["Aqueous Liquids",3000]],"o":20},"Industrial Fibers":{"id":2397,"t":1,"v":0.19,"b":400,"in":[["Autotrophs",3000]],"o":20},"Reactive Metals":{"id":2398,"t":1,"v":0.19,"b":400,"in":[["Base Metals",3000]],"o":20},"Biofuels":{"id":2396,"t":1,"v":0.19,"b":400,"in":[["Carbon Compounds",3000]],"o":20},"Proteins":{"id":2395,"t":1,"v":0.19,"b":400,"in":[["Complex Organisms",3000]],"o":20},"Silicon":{"id":9828,"t":1,"v":0.19,"b":400,"in":[["Felsic Magma",3000]],"o":20},"Toxic Metals":{"id":2400,"t":1,"v":0.19,"b":400,"in":[["Heavy Metals",3000]],"o":20},"Electrolytes":{"id":2390,"t":1,"v":0.19,"b":400,"in":[["Ionic Solutions",3000]],"o":20},"Bacteria":{"id":2393,"t":1,"v":0.19,"b":400,"in":[["Microorganisms",3000]],"o":20},"Oxygen":{"id":3683,"t":1,"v":0.19,"b":400,"in":[["Noble Gas",3000]],"o":20},"Precious Metals":{"id":2399,"t":1,"v":0.19,"b":400,"in":[["Noble Metals",3000]],"o":20},"Chiral Structures":{"id":2401,"t":1,"v":0.19,"b":400,"in":[["Non-CS Crystals",3000]],"o":20},"Biomass":{"id":3779,"t":1,"v":0.19,"b":400,"in":[["Planktic Colonies",3000]],"o":20},"Oxidizing Compound":{"id":2392,"t":1,"v":0.19,"b":400,"in":[["Reactive Gas",3000]],"o":20},"Plasmoids":{"id":2389,"t":1,"v":0.19,"b":400,"in":[["Suspended Plasma",3000]],"o":20},"Biocells":{"id":2329,"t":2,"v":0.75,"b":7200,"in":[["Biofuels",40],["Precious Metals",40]],"o":5},"Construction Blocks":{"id":3828,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Toxic Metals",40]],"o":5},"Consumer Electronics":{"id":9836,"t":2,"v":0.75,"b":7200,"in":[["Toxic Metals",40],["Chiral Structures",40]],"o":5},"Coolant":{"id":9832,"t":2,"v":0.75,"b":7200,"in":[["Electrolytes",40],["Water",40]],"o":5},"Enriched Uranium":{"id":44,"t":2,"v":0.75,"b":7200,"in":[["Precious Metals",40],["Toxic Metals",40]],"o":5},"Fertilizer":{"id":3693,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Proteins",40]],"o":5},"Genetically Enhanced Livestock":{"id":15317,"t":2,"v":0.75,"b":7200,"in":[["Proteins",40],["Biomass",40]],"o":5},"Livestock":{"id":3725,"t":2,"v":0.75,"b":7200,"in":[["Proteins",40],["Biofuels",40]],"o":5},"Mechanical Parts":{"id":3689,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Precious Metals",40]],"o":5},"Microfiber Shielding":{"id":2327,"t":2,"v":0.75,"b":7200,"in":[["Industrial Fibers",40],["Silicon",40]],"o":5},"Miniature Electronics":{"id":9842,"t":2,"v":0.75,"b":7200,"in":[["Chiral Structures",40],["Silicon",40]],"o":5},"Nanites":{"id":2463,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Reactive Metals",40]],"o":5},"Oxides":{"id":2317,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Oxygen",40]],"o":5},"Polyaramids":{"id":2321,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Industrial Fibers",40]],"o":5},"Polytextiles":{"id":3695,"t":2,"v":0.75,"b":7200,"in":[["Biofuels",40],["Industrial Fibers",40]],"o":5},"Rocket Fuel":{"id":9830,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Electrolytes",40]],"o":5},"Silicate Glass":{"id":3697,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Silicon",40]],"o":5},"Superconductors":{"id":9838,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Water",40]],"o":5},"Supertensile Plastics":{"id":2312,"t":2,"v":0.75,"b":7200,"in":[["Oxygen",40],["Biomass",40]],"o":5},"Synthetic Oil":{"id":3691,"t":2,"v":0.75,"b":7200,"in":[["Electrolytes",40],["Oxygen",40]],"o":5},"Test Cultures":{"id":2319,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Water",40]],"o":5},"Transmitter":{"id":9840,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Chiral Structures",40]],"o":5},"Viral Agent":{"id":3775,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Biomass",40]],"o":5},"Water-Cooled CPU":{"id":2328,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Water",40]],"o":5},"Biotech Research Reports":{"id":2358,"t":3,"v":3.0,"b":60000,"in":[["Nanites",10],["Livestock",10],["Construction Blocks",10]],"o":3},"Camera Drones":{"id":2345,"t":3,"v":3.0,"b":60000,"in":[["Silicate Glass",10],["Rocket Fuel",10]],"o":3},"Condensates":{"id":2344,"t":3,"v":3.0,"b":60000,"in":[["Oxides",10],["Coolant",10]],"o":3},"Cryoprotectant Solution":{"id":2367,"t":3,"v":3.0,"b":60000,"in":[["Test Cultures",10],["Synthetic Oil",10],["Fertilizer",10]],"o":3},"Data Chips":{"id":17392,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Microfiber Shielding",10]],"o":3},"Gel-Matrix Biopaste":{"id":2348,"t":3,"v":3.0,"b":60000,"in":[["Oxides",10],["Biocells",10],["Superconductors",10]],"o":3},"Guidance Systems":{"id":9834,"t":3,"v":3.0,"b":60000,"in":[["Water-Cooled CPU",10],["Transmitter",10]],"o":3},"Hazmat Detection Systems":{"id":2366,"t":3,"v":3.0,"b":60000,"in":[["Polytextiles",10],["Viral Agent",10],["Transmitter",10]],"o":3},"Hermetic Membranes":{"id":2361,"t":3,"v":3.0,"b":60000,"in":[["Polyaramids",10],["Genetically Enhanced Livestock",10]],"o":3},"High-Tech Transmitters":{"id":17898,"t":3,"v":3.0,"b":60000,"in":[["Polyaramids",10],["Transmitter",10]],"o":3},"Industrial Explosives":{"id":2360,"t":3,"v":3.0,"b":60000,"in":[["Fertilizer",10],["Polytextiles",10]],"o":3},"Neocoms":{"id":2354,"t":3,"v":3.0,"b":60000,"in":[["Biocells",10],["Silicate Glass",10]],"o":3},"Nuclear Reactors":{"id":2352,"t":3,"v":3.0,"b":60000,"in":[["Microfiber Shielding",10],["Enriched Uranium",10]],"o":3},"Planetary Vehicles":{"id":9846,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Mechanical Parts",10],["Miniature Electronics",10]],"o":3},"Robotics":{"id":9848,"t":3,"v":3.0,"b":60000,"in":[["Mechanical Parts",10],["Consumer Electronics",10]],"o":3},"Smartfab Units":{"id":2351,"t":3,"v":3.0,"b":60000,"in":[["Construction Blocks",10],["Miniature Electronics",10]],"o":3},"Supercomputers":{"id":2349,"t":3,"v":3.0,"b":60000,"in":[["Water-Cooled CPU",10],["Coolant",10],["Consumer Electronics",10]],"o":3},"Synthetic Synapses":{"id":2346,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Test Cultures",10]],"o":3},"Transcranial Microcontrollers":{"id":12836,"t":3,"v":3.0,"b":60000,"in":[["Biocells",10],["Nanites",10]],"o":3},"Ukomi Superconductors":{"id":17136,"t":3,"v":3.0,"b":60000,"in":[["Synthetic Oil",10],["Superconductors",10]],"o":3},"Vaccines":{"id":28974,"t":3,"v":3.0,"b":60000,"in":[["Livestock",10],["Viral Agent",10]],"o":3},"Broadcast Node":{"id":2867,"t":4,"v":50.0,"b":1200000,"in":[["Neocoms",6],["Data Chips",6],["High-Tech Transmitters",6]],"o":1},"Integrity Response Drones":{"id":2868,"t":4,"v":50.0,"b":1200000,"in":[["Gel-Matrix Biopaste",6],["Hazmat Detection Systems",6],["Planetary Vehicles",6]],"o":1},"Nano-Factory":{"id":2869,"t":4,"v":50.0,"b":1200000,"in":[["Industrial Explosives",6],["Ukomi Superconductors",6],["Reactive Metals",40]],"o":1},"Organic Mortar Applicators":{"id":2870,"t":4,"v":50.0,"b":1200000,"in":[["Condensates",6],["Robotics",6],["Bacteria",40]],"o":1},"Recursive Computing Module":{"id":2871,"t":4,"v":50.0,"b":1200000,"in":[["Synthetic Synapses",6],["Guidance Systems",6],["Transcranial Microcontrollers",6]],"o":1},"Self-Harmonizing Power Core":{"id":2872,"t":4,"v":50.0,"b":1200000,"in":[["Camera Drones",6],["Nuclear Reactors",6],["Hermetic Membranes",6]],"o":1},"Sterile Conduits":{"id":2875,"t":4,"v":50.0,"b":1200000,"in":[["Smartfab Units",6],["Vaccines",6],["Water",40]],"o":1},"Wetware Mainframe":{"id":2876,"t":4,"v":50.0,"b":1200000,"in":[["Supercomputers",6],["Biotech Research Reports",6],["Cryoprotectant Solution",6]],"o":1}};
 const ESI='https://esi.evetech.net/latest',SSO='https://login.eveonline.com/v2/oauth';
 const SCOPES='esi-planets.manage_planets.v1 esi-skills.read_skills.v1';
-const SKILLS={2505:'CCU',2495:'Interplanetary Cons.',2406:'Planetology',2403:'Adv. Planetology',13279:'Remote Sensing'};
+const SKILLS={2505:'Command Center Upgrades',2495:'Interplanetary Consolidation',2406:'Planetology',2403:'Advanced Planetology',13279:'Remote Sensing',33467:'Customs Code Expertise'};
+const TRADE={16622:'Accounting',3446:'Broker Relations'};
 const BYID={};for(const[n,o]of Object.entries(ITEMS)){o.n=n;BYID[o.id]=o}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:4.5,broker:1.5,skyhook:1,plex:5226000,plexN:500,haulDays:3};
-let cfg={...DEF,...LS.get('pi.cfg',{})};
+const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,seller:'',auto:true,compact:false};
+let cfg={...DEF,...LS.get('pi.cfg',{})};if(cfg.sales===4.5)cfg.sales=7.5;if(cfg.broker===1.5)cfg.broker=11.52;
 let chars=LS.get('pi.chars',[]);
 let data=LS.get('pi.data',{planets:[],skills:{},at:null});
 let prices=LS.get('pi.prices',{regionName:'',at:null,p:{}});
@@ -183,21 +198,29 @@ async function nm(kind,id){const k=kind+id;if(names[k])return names[k];const o=a
 names[k]=kind==='schematics'?{n:o.schematic_name,c:o.cycle_time}:o.name;return names[k]}
 
 /* ---------- data refresh ---------- */
-async function refreshAll(){if(!chars.length){msg('Add a character first.',1);show('chars');return}
-busy(true);const planets=[],skills={};
-try{for(const c of chars){$('#status').textContent='Reading '+c.name+'…';
-try{const s=await esi(`/characters/${c.id}/skills/`,c);skills[c.id]={};for(const k of s.skills)if(SKILLS[k.skill_id])skills[c.id][k.skill_id]=k.active_skill_level;
+async function refreshAll(only){if(!chars.length){msg('Add a character first.',1);show('chars');return}
+if(refreshing)return;refreshing=true;busy(true);const list0=only?chars.filter(c=>only.includes(c.id)):chars;
+const planets=data.planets.filter(p=>!list0.some(c=>c.id===p.char)),skills={...(data.skills||{})},sync={...(data.sync||{})},info={...(data.info||{})};
+try{for(const c of list0){$('#status').textContent='Reading '+c.name+'…';sync[c.id]={at:sync[c.id]?.at,busy:1};render0();
+try{try{const pub=await esi(`/characters/${c.id}/`);const corp=await org('corporations',pub.corporation_id),al=pub.alliance_id?await org('alliances',pub.alliance_id):'';info[c.id]={corp,al}}catch{}
+const s=await esi(`/characters/${c.id}/skills/`,c);skills[c.id]={};for(const k of s.skills)if(SKILLS[k.skill_id]||TRADE[k.skill_id])skills[c.id][k.skill_id]=k.active_skill_level;
 const list=await esi(`/characters/${c.id}/planets/`,c);
 for(const p of list){const d=await esi(`/characters/${c.id}/planets/${p.planet_id}/`,c);
 const pins=[];for(const pin of d.pins){const o={type_id:pin.type_id,contents:pin.contents||[]};
 if(pin.extractor_details){o.ex=pin.extractor_details;o.install=pin.install_time;o.expiry=pin.expiry_time;o.lcs=pin.last_cycle_start}
 else{const sid=pin.schematic_id||pin.factory_details?.schematic_id;if(sid){o.s=await nm('schematics',sid);o.lcs=pin.last_cycle_start}else o.t=await nm('types',pin.type_id)}
 pins.push(o)}
-planets.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins})}}
-catch(e){msg(c.name+': '+e.message,1)}}
-data={planets,skills,at:new Date().toISOString()};LS.set('pi.data',data);LS.set('pi.names',names);
-await loadPrices();msg('Refreshed '+planets.length+' planets.')}
-finally{busy(false);render()}}
+planets.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins})}
+sync[c.id]={at:new Date().toISOString()}}
+catch(e){sync[c.id]={at:sync[c.id]?.at,err:e.message};msg(c.name+': '+e.message,1)}}
+planets.sort((a,b)=>chars.findIndex(c=>c.id===a.char)-chars.findIndex(c=>c.id===b.char));
+data={planets,skills,sync,info,at:new Date().toISOString()};LS.set('pi.data',data);LS.set('pi.names',names);
+await loadPrices();msg('Refreshed '+(only?list0.map(c=>c.name).join(', '):planets.length+' planets')+'.')}
+finally{refreshing=false;busy(false);render()}}
+let refreshing=false;function render0(){if(view==='chars')render()}
+async function org(kind,id){const k=kind+id;if(names[k])return names[k];const o=await esi(`/${kind}/${id}/`);return names[k]=o.name}
+function acct(cid){return data.skills?.[cid]?.[16622]??0}
+function salesTax(cid){return cfg.sales*(1-0.11*acct(cid))}
 
 async function loadPrices(){try{$('#status').textContent='Loading prices…';
 const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([cfg.hub])});
@@ -242,7 +265,7 @@ if(imports.size)issues.push([0,'Needs imports: '+[...imports].join(', ')]);
 const cnt={ecu:ex.length,fac:groups.reduce((t,g)=>t+g.count,0),stall:groups.reduce((t,g)=>t+g.stalled,0),pads:stor.filter(x=>!x.cc).length};
 return{ex,groups,stor,products,raw,cap,used,fullAt,minLeft,issues,imports,imp,cnt}}
 function money(p,a,days){let gross=0,tax=0;for(const x of a.products){const q=x.rate*24*days,pr=prices.p[x.n]?.price||0;gross+=q*pr;tax+=q*x.base*cfg.skyhook/100}
-const fees=gross*(cfg.sales+cfg.broker)/100;return{gross,tax,fees,net:gross-tax-fees}}
+const fees=gross*(salesTax(cfg.seller?+cfg.seller:p.char)+cfg.broker)/100;return{gross,tax,fees,net:gross-tax-fees}}
 
 /* ---------- views ---------- */
 function show(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -289,13 +312,9 @@ $('#v-income').innerHTML=P.length?`<h2>Income over ${cfg.days} days</h2><div cla
 <div class="kpi"><b class="${net>=plex?'ok':'warn'}">${plex?Math.round(net/plex*100):0}%</b><span>coverage</span></div><div class="kpi"><b class="${net>=plex?'ok':'bad'}">${isk(net-plex)}</b><span>surplus / shortfall</span></div></div>
 ${Object.entries(by).map(([c,o])=>`<div class="card scroll"><h3>${esc(c)} <span class="mute">net ${isk(o.net)}</span></h3><table><thead><tr><th>Planet</th><th>Product</th><th class="n">Units</th><th class="n">Price</th><th class="n">Gross</th><th class="n">Export tax</th><th class="n">Market fees</th><th class="n">Net</th></tr></thead><tbody>
 ${o.rows.map(({p,a,m})=>`<tr><td>${pname(p)}</td><td>${esc(a.products.map(x=>x.n).join(', ')||'-')}</td><td class="n">${fmt(a.products.reduce((s,x)=>s+x.rate*24*cfg.days,0))}</td><td class="n">${a.products[0]?fmt(prices.p[a.products[0].n]?.price):'-'}</td><td class="n">${isk(m.gross)}</td><td class="n">${isk(m.tax)}</td><td class="n">${isk(m.fees)}</td><td class="n"><b>${isk(m.net)}</b></td></tr>`).join('')}</tbody></table></div>`).join('')}
-<p class="mute">Sales tax ${cfg.sales}% + broker ${cfg.broker}% on gross; export tax ${cfg.skyhook}% of each item's base value. Change these in Settings.</p>`:empty()}
-if(view==='chars'){$('#v-chars').innerHTML=`<h2>Characters</h2><button class="btn pri" id="add">Add character (EVE login)</button>
-${chars.map(c=>{const s=data.skills[c.id]||{},used=data.planets.filter(p=>p.char===c.id).length,max=(s[2495]??0)+1;
-return`<div class="card charrow"><img alt="" src="https://images.evetech.net/characters/${c.id}/portrait?size=64"><div style="flex:1"><b>${esc(c.name)}</b>
-<div class="mute">Colonies ${used} / ${max} · ${Object.entries(SKILLS).map(([id,n])=>esc(n)+' '+(s[id]??'–')).join(' · ')}</div></div><button class="btn" data-rm="${c.id}">Remove</button></div>`}).join('')||'<div class="card mute">No characters yet.</div>'}`;
-$('#add').onclick=login;document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{chars=chars.filter(c=>c.id!==+b.dataset.rm);LS.set('pi.chars',chars);data.planets=data.planets.filter(p=>p.char!==+b.dataset.rm);LS.set('pi.data',data);render()})}
-if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e)e.value=cfg[k]}$('#cbhint').textContent=location.origin+location.pathname}}
+<p class="mute">Sales tax ${cfg.seller?(salesTax(+cfg.seller).toFixed(2)+'% ('+esc(chars.find(c=>c.id==cfg.seller)?.name||'')+')'):'from each planet owner\'s Accounting skill'} + broker & SCC ${cfg.broker}% on gross; export tax ${cfg.skyhook}% of each item's base value. Change these in Settings.</p>`:empty()}
+if(view==='chars')renderChars();
+if(view==='settings'){$('#seller').innerHTML='<option value="">Each planet\'s own character</option>'+chars.map(c=>`<option value="${c.id}">${esc(c.name)} (${salesTax(c.id).toFixed(2)}%)</option>`).join('');for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e)e.value=cfg[k]}$('#cbhint').textContent=location.origin+location.pathname}}
 
 
 /* ---------- planets screen ---------- */
@@ -352,12 +371,38 @@ document.querySelectorAll('[data-sub]').forEach(e=>e.onclick=()=>{sub=e.dataset.
 document.querySelectorAll('[data-days]').forEach(e=>e.onclick=()=>{cfg.haulDays=+e.dataset.days;LS.set('pi.cfg',cfg);renderPlanets(P)});
 const ec=$('#ecucsv');if(ec)ec.onclick=()=>{const L=[['Character','Planet','Product','Heads','Cycle','Start','End','Units','RatePerHour','Phase'],...ecuRows.map(r=>[r[0],r[1],r[2],r[3],r[4],new Date(r[5]).toISOString(),new Date(r[6]).toISOString(),r[7],Math.round(r[8]),r[9]])];
 const x=document.createElement('a');x.href=URL.createObjectURL(new Blob([L.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));x.download='pi-extraction.csv';x.click()}}
+let cq='';
+function renderChars(){const el=$('#v-chars'),nextIn=data.at?Math.max(0,30-Math.floor((Date.now()-Date.parse(data.at))/6e4)):0;
+const sq=n=>'<span class="sq">'+[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')+'</span>';
+const card=c=>{const s=data.skills?.[c.id]||{},y=data.sync?.[c.id]||{},inf=data.info?.[c.id],used=data.planets.filter(p=>p.char===c.id).length,max=(s[2495]??0)+1;
+const st=y.busy?['run','Syncing…']:y.err?['bad','Error: '+y.err]:y.at?['ok','Synced '+ago(y.at)]:['idle','Sync pending…'];
+return`<div class="cc${cfg.compact?' compact':''}"><div class="cch"><img alt="" src="https://images.evetech.net/characters/${c.id}/portrait?size=128"><div><b>${esc(c.name)}</b><div class="mute">${inf?esc(inf.corp)+(inf.al?' • '+esc(inf.al):''):'&nbsp;'}</div></div></div>
+${cfg.compact?'':`<div class="ccs">${Object.entries(SKILLS).map(([id,n])=>`<div class="sk"><span>${esc(n)}</span>${sq(s[id]??0)}</div>`).join('')}</div>
+<div class="ccs trade">${Object.entries(TRADE).map(([id,n])=>`<div class="sk"><span>${esc(n)}</span>${sq(s[id]??0)}</div>`).join('')}</div>`}
+<div class="ccm"><span>Colonies <b class="${used>=max?'':'warn'}">${used} / ${max}</b></span><span>Sales tax <b>${s[16622]==null&&!y.at?'–':salesTax(c.id).toFixed(2)+'%'}</b></span></div>
+<div class="ccf"><span class="dot ${st[0]}"></span><span class="mute">${esc(st[1])}</span><span style="flex:1"></span><button class="ib" data-sync="${c.id}" title="Sync this character">⟳</button><button class="ib del" data-rm="${c.id}" title="Remove character">🗑</button></div></div>`};
+const list=chars.filter(c=>c.name.toLowerCase().includes(cq.toLowerCase()));
+el.innerHTML=`<p class="mute" style="margin-top:0">Link and sync your EVE characters (skills, planets).</p>
+<div class="cbar"><input id="cq" placeholder="Search characters…" value="${esc(cq)}"><button class="btn" id="add">+ Add character</button>
+<label class="tg"><input type="checkbox" id="compact" ${cfg.compact?'checked':''}><span></span>Compact</label>
+<button class="btn" id="refall" ${refreshing?'disabled':''}>⟳ Refresh all</button>
+<label class="tg"><input type="checkbox" id="auto" ${cfg.auto?'checked':''}><span></span>Auto-sync</label>
+<span class="pill">Last: ${data.at?ago(data.at):'never'}${cfg.auto&&data.at?' · Next: '+nextIn+'m':''}</span></div>
+<div class="cgrid">${list.map(card).join('')||'<div class="card mute">No characters yet. Click Add character to log in with EVE.</div>'}</div>`;
+$('#add').onclick=login;$('#refall').onclick=()=>refreshAll();
+const q=$('#cq');q.oninput=()=>{cq=q.value;renderChars();const n=$('#cq');n.focus();n.setSelectionRange(cq.length,cq.length)};
+$('#compact').onchange=e=>{cfg.compact=e.target.checked;LS.set('pi.cfg',cfg);renderChars()};
+$('#auto').onchange=e=>{cfg.auto=e.target.checked;LS.set('pi.cfg',cfg);renderChars()};
+el.querySelectorAll('[data-sync]').forEach(b=>b.onclick=()=>refreshAll([+b.dataset.sync]));
+el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm,c=chars.find(x=>x.id===id);if(!confirm('Remove '+c.name+' from PI Manager?'))return;
+chars=chars.filter(c=>c.id!==id);LS.set('pi.chars',chars);data.planets=data.planets.filter(p=>p.char!==id);LS.set('pi.data',data);render()})}
+
 /* ---------- wiring ---------- */
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#refresh').onclick=refreshAll;
 $('#save').onclick=()=>{for(const k of Object.keys(DEF)){const e=$('#'+k);if(e)cfg[k]=typeof DEF[k]==='number'?+e.value:e.value.trim()}LS.set('pi.cfg',cfg);msg('Settings saved.');render()};
 $('#reprice').onclick=async()=>{busy(true);await loadPrices();busy(false);render()};
-setInterval(()=>{if(view==='overview')render()},60000);
+setInterval(()=>{if(cfg.auto&&chars.length&&!refreshing&&(!data.at||Date.now()-Date.parse(data.at)>30*6e4))refreshAll();else if(view==='overview'||view==='chars')render()},60000);
 handleCallback().then(added=>{render();if(added)refreshAll()});
 }
 </script>
