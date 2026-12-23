@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>PI-Manager</Name>
+  <Repository>ghcr.io/dracoor/pi-manager:latest</Repository>
+  <Registry>https://github.com/Dracoor/pi-manager/pkgs/container/pi-manager</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Dracoor/pi-manager</Support>
+  <Project>https://github.com/Dracoor/pi-manager</Project>
+  <Overview>EVE Online planetary industry manager. Open https://[server IP]:8443/ and accept the self-signed certificate warning once.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>https://[IP]:[PORT:443]/</WebUI>
+  <Icon>https://images.evetech.net/types/2014/icon?size=64</Icon>
+  <Config Name="HTTPS port" Target="443" Default="8443" Mode="tcp" Description="Open the app at https://SERVER-IP:THIS-PORT/ (also your EVE callback URL)" Type="Port" Display="always" Required="true" Mask="false">8443</Config>
+  <Config Name="Config / certificate" Target="/config" Default="/mnt/user/appdata/pi-manager" Mode="rw" Description="Keeps the HTTPS certificate (and later the database) between updates" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/pi-manager</Config>
+</Container>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PI Manager</title>
+<style>
+:root{color-scheme:dark;--bg:#101317;--panel:#171c22;--line:#262e37;--ink:#dde4ea;--mute:#8c98a4;--acc:#4fb3c8;--ok:#5fb878;--warn:#e0a43c;--bad:#e5534b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0c0f12;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:18px;margin:0 12px 0 0;letter-spacing:.3px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button,.btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer;min-height:40px}
+nav button.on{border-color:var(--acc);color:var(--acc)}
+.btn.pri{background:var(--acc);color:#071216;border-color:var(--acc);font-weight:600}
+.btn:disabled{opacity:.5;cursor:wait}
+#status{margin-left:auto;color:var(--mute);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+h2{font-size:20px;margin:18px 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--mute);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}.mute{color:var(--mute)}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;border:1px solid currentColor}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--acc)}
+label{display:block;margin:8px 0 2px;color:var(--mute);font-size:13px}
+input,select{width:100%;max-width:420px;background:#0c0f12;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;font-size:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 18px}
+#msg{margin:8px 0}#msg div{padding:8px 12px;border-radius:6px;margin:4px 0;background:#1c2a20}#msg div.e{background:#3a1d1b}
+code{background:#0c0f12;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ol li,ul li{margin:4px 0}
+.charrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.charrow img{width:48px;height:48px;border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+<h1>PI Manager</h1>
+<nav id="tabs">
+<button data-v="overview" class="on">Overview</button>
+<button data-v="planets">Planets</button>
+<button data-v="hauling">Hauling</button>
+<button data-v="income">Income</button>
+<button data-v="chars">Characters</button>
+<button data-v="settings">Settings</button>
+</nav>
+<button class="btn pri" id="refresh">Refresh from EVE</button>
+<span id="status"></span>
+</header>
+<main>
+<div id="msg"></div>
+<section id="v-overview" class="on"></section>
+<section id="v-planets"></section>
+<section id="v-hauling"></section>
+<section id="v-income"></section>
+<section id="v-chars"></section>
+<section id="v-settings">
+<h2>Settings</h2>
+<div class="card grid2">
+<div><label for="clientId">EVE application Client ID</label><input id="clientId" autocomplete="off"></div>
+<div><label for="callback">Callback URL (must match your EVE application exactly)</label><input id="callback"></div>
+<div><label for="hub">Selling system (prices use its region)</label><input id="hub"></div>
+<div><label for="days">Days in income period</label><input id="days" type="number" min="1" step="1"></div>
+<div><label for="sales">Market sales tax %</label><input id="sales" type="number" step="0.1"></div>
+<div><label for="broker">Broker fee % (0 if selling to buy orders)</label><input id="broker" type="number" step="0.1"></div>
+<div><label for="skyhook">Skyhook / customs export tax %</label><input id="skyhook" type="number" step="0.1"></div>
+<div><label for="plex">PLEX price (ISK each)</label><input id="plex" type="number" step="1000"></div>
+<div><label for="plexN">PLEX needed per month</label><input id="plexN" type="number" step="1"></div>
+<div><label for="haulDays">Hauling window (days)</label><input id="haulDays" type="number" min="1" max="14" step="1"></div>
+</div>
+<button class="btn pri" id="save">Save settings</button> <button class="btn" id="reprice">Refresh prices only</button>
+<div class="card">
+<h3>Setup (one time)</h3>
+<ol>
+<li>Put this file on your server as <code>index.html</code> and open it in a browser. Use that exact address below.</li>
+<li>Go to <code>developers.eveonline.com</code>, sign in, choose <b>Create new application</b>.</li>
+<li>Connection type: <b>Authentication &amp; API Access</b>. Choose the PKCE / no-secret option if offered.</li>
+<li>Scopes: <code>esi-planets.manage_planets.v1</code> and <code>esi-skills.read_skills.v1</code> (both read-only, despite the name of the first).</li>
+<li>Callback URL: the address of this page, e.g. <code id="cbhint"></code></li>
+<li>Copy the <b>Client ID</b> into the field above, save, then go to Characters and add each character.</li>
+</ol>
+<h3>Troubleshooting</h3>
+<ul>
+<li><b>Login loop or "invalid redirect"</b>: the callback here and in your EVE app must match exactly, including <code>http</code>/<code>https</code>, port and trailing slash.</li>
+<li><b>"Failed to fetch" right after logging in</b>: your browser blocked the token request. Serve the page over HTTPS (reverse proxy) or open it as <code>http://localhost</code>, and register that address as the callback.</li>
+<li><b>Planet data looks old</b>: EVE only updates colony data when the planet is opened in the game client. Times shown are worked out from that last snapshot.</li>
+<li>Logins are stored only in this browser (localStorage). Nothing is sent anywhere except EVE's own servers.</li>
+</ul>
+</div>
+</section>
+</main>
+<script>
+{
+const ITEMS={"Aqueous Liquids":{"id":2268,"t":0,"v":0.005,"b":5},"Autotrophs":{"id":2305,"t":0,"v":0.005,"b":5},"Base Metals":{"id":2267,"t":0,"v":0.005,"b":5},"Carbon Compounds":{"id":2288,"t":0,"v":0.005,"b":5},"Complex Organisms":{"id":2287,"t":0,"v":0.005,"b":5},"Felsic Magma":{"id":2307,"t":0,"v":0.005,"b":5},"Heavy Metals":{"id":2272,"t":0,"v":0.005,"b":5},"Ionic Solutions":{"id":2309,"t":0,"v":0.005,"b":5},"Microorganisms":{"id":2073,"t":0,"v":0.005,"b":5},"Noble Gas":{"id":2310,"t":0,"v":0.005,"b":5},"Noble Metals":{"id":2270,"t":0,"v":0.005,"b":5},"Non-CS Crystals":{"id":2306,"t":0,"v":0.005,"b":5},"Planktic Colonies":{"id":2286,"t":0,"v":0.005,"b":5},"Reactive Gas":{"id":2311,"t":0,"v":0.005,"b":5},"Suspended Plasma":{"id":2308,"t":0,"v":0.005,"b":5},"Water":{"id":3645,"t":1,"v":0.19,"b":400,"in":[["Aqueous Liquids",3000]],"o":20},"Industrial Fibers":{"id":2397,"t":1,"v":0.19,"b":400,"in":[["Autotrophs",3000]],"o":20},"Reactive Metals":{"id":2398,"t":1,"v":0.19,"b":400,"in":[["Base Metals",3000]],"o":20},"Biofuels":{"id":2396,"t":1,"v":0.19,"b":400,"in":[["Carbon Compounds",3000]],"o":20},"Proteins":{"id":2395,"t":1,"v":0.19,"b":400,"in":[["Complex Organisms",3000]],"o":20},"Silicon":{"id":9828,"t":1,"v":0.19,"b":400,"in":[["Felsic Magma",3000]],"o":20},"Toxic Metals":{"id":2400,"t":1,"v":0.19,"b":400,"in":[["Heavy Metals",3000]],"o":20},"Electrolytes":{"id":2390,"t":1,"v":0.19,"b":400,"in":[["Ionic Solutions",3000]],"o":20},"Bacteria":{"id":2393,"t":1,"v":0.19,"b":400,"in":[["Microorganisms",3000]],"o":20},"Oxygen":{"id":3683,"t":1,"v":0.19,"b":400,"in":[["Noble Gas",3000]],"o":20},"Precious Metals":{"id":2399,"t":1,"v":0.19,"b":400,"in":[["Noble Metals",3000]],"o":20},"Chiral Structures":{"id":2401,"t":1,"v":0.19,"b":400,"in":[["Non-CS Crystals",3000]],"o":20},"Biomass":{"id":3779,"t":1,"v":0.19,"b":400,"in":[["Planktic Colonies",3000]],"o":20},"Oxidizing Compound":{"id":2392,"t":1,"v":0.19,"b":400,"in":[["Reactive Gas",3000]],"o":20},"Plasmoids":{"id":2389,"t":1,"v":0.19,"b":400,"in":[["Suspended Plasma",3000]],"o":20},"Biocells":{"id":2329,"t":2,"v":0.75,"b":7200,"in":[["Biofuels",40],["Precious Metals",40]],"o":5},"Construction Blocks":{"id":3828,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Toxic Metals",40]],"o":5},"Consumer Electronics":{"id":9836,"t":2,"v":0.75,"b":7200,"in":[["Toxic Metals",40],["Chiral Structures",40]],"o":5},"Coolant":{"id":9832,"t":2,"v":0.75,"b":7200,"in":[["Electrolytes",40],["Water",40]],"o":5},"Enriched Uranium":{"id":44,"t":2,"v":0.75,"b":7200,"in":[["Precious Metals",40],["Toxic Metals",40]],"o":5},"Fertilizer":{"id":3693,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Proteins",40]],"o":5},"Genetically Enhanced Livestock":{"id":15317,"t":2,"v":0.75,"b":7200,"in":[["Proteins",40],["Biomass",40]],"o":5},"Livestock":{"id":3725,"t":2,"v":0.75,"b":7200,"in":[["Proteins",40],["Biofuels",40]],"o":5},"Mechanical Parts":{"id":3689,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Precious Metals",40]],"o":5},"Microfiber Shielding":{"id":2327,"t":2,"v":0.75,"b":7200,"in":[["Industrial Fibers",40],["Silicon",40]],"o":5},"Miniature Electronics":{"id":9842,"t":2,"v":0.75,"b":7200,"in":[["Chiral Structures",40],["Silicon",40]],"o":5},"Nanites":{"id":2463,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Reactive Metals",40]],"o":5},"Oxides":{"id":2317,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Oxygen",40]],"o":5},"Polyaramids":{"id":2321,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Industrial Fibers",40]],"o":5},"Polytextiles":{"id":3695,"t":2,"v":0.75,"b":7200,"in":[["Biofuels",40],["Industrial Fibers",40]],"o":5},"Rocket Fuel":{"id":9830,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Electrolytes",40]],"o":5},"Silicate Glass":{"id":3697,"t":2,"v":0.75,"b":7200,"in":[["Oxidizing Compound",40],["Silicon",40]],"o":5},"Superconductors":{"id":9838,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Water",40]],"o":5},"Supertensile Plastics":{"id":2312,"t":2,"v":0.75,"b":7200,"in":[["Oxygen",40],["Biomass",40]],"o":5},"Synthetic Oil":{"id":3691,"t":2,"v":0.75,"b":7200,"in":[["Electrolytes",40],["Oxygen",40]],"o":5},"Test Cultures":{"id":2319,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Water",40]],"o":5},"Transmitter":{"id":9840,"t":2,"v":0.75,"b":7200,"in":[["Plasmoids",40],["Chiral Structures",40]],"o":5},"Viral Agent":{"id":3775,"t":2,"v":0.75,"b":7200,"in":[["Bacteria",40],["Biomass",40]],"o":5},"Water-Cooled CPU":{"id":2328,"t":2,"v":0.75,"b":7200,"in":[["Reactive Metals",40],["Water",40]],"o":5},"Biotech Research Reports":{"id":2358,"t":3,"v":3.0,"b":60000,"in":[["Nanites",10],["Livestock",10],["Construction Blocks",10]],"o":3},"Camera Drones":{"id":2345,"t":3,"v":3.0,"b":60000,"in":[["Silicate Glass",10],["Rocket Fuel",10]],"o":3},"Condensates":{"id":2344,"t":3,"v":3.0,"b":60000,"in":[["Oxides",10],["Coolant",10]],"o":3},"Cryoprotectant Solution":{"id":2367,"t":3,"v":3.0,"b":60000,"in":[["Test Cultures",10],["Synthetic Oil",10],["Fertilizer",10]],"o":3},"Data Chips":{"id":17392,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Microfiber Shielding",10]],"o":3},"Gel-Matrix Biopaste":{"id":2348,"t":3,"v":3.0,"b":60000,"in":[["Oxides",10],["Biocells",10],["Superconductors",10]],"o":3},"Guidance Systems":{"id":9834,"t":3,"v":3.0,"b":60000,"in":[["Water-Cooled CPU",10],["Transmitter",10]],"o":3},"Hazmat Detection Systems":{"id":2366,"t":3,"v":3.0,"b":60000,"in":[["Polytextiles",10],["Viral Agent",10],["Transmitter",10]],"o":3},"Hermetic Membranes":{"id":2361,"t":3,"v":3.0,"b":60000,"in":[["Polyaramids",10],["Genetically Enhanced Livestock",10]],"o":3},"High-Tech Transmitters":{"id":17898,"t":3,"v":3.0,"b":60000,"in":[["Polyaramids",10],["Transmitter",10]],"o":3},"Industrial Explosives":{"id":2360,"t":3,"v":3.0,"b":60000,"in":[["Fertilizer",10],["Polytextiles",10]],"o":3},"Neocoms":{"id":2354,"t":3,"v":3.0,"b":60000,"in":[["Biocells",10],["Silicate Glass",10]],"o":3},"Nuclear Reactors":{"id":2352,"t":3,"v":3.0,"b":60000,"in":[["Microfiber Shielding",10],["Enriched Uranium",10]],"o":3},"Planetary Vehicles":{"id":9846,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Mechanical Parts",10],["Miniature Electronics",10]],"o":3},"Robotics":{"id":9848,"t":3,"v":3.0,"b":60000,"in":[["Mechanical Parts",10],["Consumer Electronics",10]],"o":3},"Smartfab Units":{"id":2351,"t":3,"v":3.0,"b":60000,"in":[["Construction Blocks",10],["Miniature Electronics",10]],"o":3},"Supercomputers":{"id":2349,"t":3,"v":3.0,"b":60000,"in":[["Water-Cooled CPU",10],["Coolant",10],["Consumer Electronics",10]],"o":3},"Synthetic Synapses":{"id":2346,"t":3,"v":3.0,"b":60000,"in":[["Supertensile Plastics",10],["Test Cultures",10]],"o":3},"Transcranial Microcontrollers":{"id":12836,"t":3,"v":3.0,"b":60000,"in":[["Biocells",10],["Nanites",10]],"o":3},"Ukomi Superconductors":{"id":17136,"t":3,"v":3.0,"b":60000,"in":[["Synthetic Oil",10],["Superconductors",10]],"o":3},"Vaccines":{"id":28974,"t":3,"v":3.0,"b":60000,"in":[["Livestock",10],["Viral Agent",10]],"o":3},"Broadcast Node":{"id":2867,"t":4,"v":50.0,"b":1200000,"in":[["Neocoms",6],["Data Chips",6],["High-Tech Transmitters",6]],"o":1},"Integrity Response Drones":{"id":2868,"t":4,"v":50.0,"b":1200000,"in":[["Gel-Matrix Biopaste",6],["Hazmat Detection Systems",6],["Planetary Vehicles",6]],"o":1},"Nano-Factory":{"id":2869,"t":4,"v":50.0,"b":1200000,"in":[["Industrial Explosives",6],["Ukomi Superconductors",6],["Reactive Metals",40]],"o":1},"Organic Mortar Applicators":{"id":2870,"t":4,"v":50.0,"b":1200000,"in":[["Condensates",6],["Robotics",6],["Bacteria",40]],"o":1},"Recursive Computing Module":{"id":2871,"t":4,"v":50.0,"b":1200000,"in":[["Synthetic Synapses",6],["Guidance Systems",6],["Transcranial Microcontrollers",6]],"o":1},"Self-Harmonizing Power Core":{"id":2872,"t":4,"v":50.0,"b":1200000,"in":[["Camera Drones",6],["Nuclear Reactors",6],["Hermetic Membranes",6]],"o":1},"Sterile Conduits":{"id":2875,"t":4,"v":50.0,"b":1200000,"in":[["Smartfab Units",6],["Vaccines",6],["Water",40]],"o":1},"Wetware Mainframe":{"id":2876,"t":4,"v":50.0,"b":1200000,"in":[["Supercomputers",6],["Biotech Research Reports",6],["Cryoprotectant Solution",6]],"o":1}};
+const ESI='https://esi.evetech.net/latest',SSO='https://login.eveonline.com/v2/oauth';
+const SCOPES='esi-planets.manage_planets.v1 esi-skills.read_skills.v1';
+const SKILLS={2505:'CCU',2495:'Interplanetary Cons.',2406:'Planetology',2403:'Adv. Planetology',13279:'Remote Sensing'};
+const BYID={};for(const[n,o]of Object.entries(ITEMS)){o.n=n;BYID[o.id]=o}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:4.5,broker:1.5,skyhook:1,plex:5226000,plexN:500,haulDays:3};
+let cfg={...DEF,...LS.get('pi.cfg',{})};
+let chars=LS.get('pi.chars',[]);
+let data=LS.get('pi.data',{planets:[],skills:{},at:null});
+let prices=LS.get('pi.prices',{regionName:'',at:null,p:{}});
+let names=LS.get('pi.names',{});
+let view='overview';
+
+const fmt=n=>Math.round(n||0).toLocaleString();
+const isk=n=>{const a=Math.abs(n);return (a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(0)+'k':fmt(n))};
+const dur=ms=>{if(ms<=0)return'stopped';const m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?`${d}d ${h}h`:`${h}h ${m%60}m`};
+const ago=iso=>iso?dur(Date.now()-Date.parse(iso))+' ago':'never';
+function msg(t,err){const d=document.createElement('div');if(err)d.className='e';d.textContent=t;$('#msg').prepend(d);setTimeout(()=>d.remove(),err?20000:8000)}
+function busy(b){$('#refresh').disabled=b;$('#status').textContent=b?'Working…':(data.at?'Data '+ago(data.at):'No data yet')}
+
+/* ---------- PKCE / SSO ---------- */
+const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ror=(x,n)=>(x>>>n)|(x<<(32-n));
+const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256js(bytes){let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+const l=bytes.length,bl=((l+9+63)>>6)<<6,m=new Uint8Array(bl);m.set(bytes);m[l]=0x80;const dv=new DataView(m.buffer);dv.setUint32(bl-4,l*8);
+const W=new Uint32Array(64);
+for(let i=0;i<bl;i+=64){for(let t=0;t<16;t++)W[t]=dv.getUint32(i+t*4);
+for(let t=16;t<64;t++){const a=W[t-15],b=W[t-2];W[t]=(W[t-16]+(ror(a,7)^ror(a,18)^(a>>>3))+W[t-7]+(ror(b,17)^ror(b,19)^(b>>>10)))|0}
+let[a,b,c,d,e,f,g,h]=H;
+for(let t=0;t<64;t++){const T1=(h+(ror(e,6)^ror(e,11)^ror(e,25))+((e&f)^(~e&g))+K[t]+W[t])|0,T2=((ror(a,2)^ror(a,13)^ror(a,22))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+T1)|0;d=c;c=b;b=a;a=(T1+T2)|0}
+H=[H[0]+a,H[1]+b,H[2]+c,H[3]+d,H[4]+e,H[5]+f,H[6]+g,H[7]+h].map(x=>x|0)}
+const out=new Uint8Array(32),ov=new DataView(out.buffer);H.forEach((x,i)=>ov.setUint32(i*4,x>>>0));return out}
+async function sha(b){if(crypto.subtle)return new Uint8Array(await crypto.subtle.digest('SHA-256',b));return sha256js(b)}
+
+async function login(){
+if(!cfg.clientId){msg('Enter your EVE Client ID in Settings first.',1);show('settings');return}
+const v=b64u(crypto.getRandomValues(new Uint8Array(32))),st=b64u(crypto.getRandomValues(new Uint8Array(16)));
+sessionStorage.setItem('pi.pkce',JSON.stringify({v,st}));
+const ch=b64u(await sha(new TextEncoder().encode(v)));
+const u=new URL(SSO+'/authorize');
+u.search=new URLSearchParams({response_type:'code',redirect_uri:cfg.callback,client_id:cfg.clientId,scope:SCOPES,code_challenge:ch,code_challenge_method:'S256',state:st});
+location.href=u.toString()}
+async function token(body){const r=await fetch(SSO+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
+if(!r.ok)throw new Error('EVE login '+r.status+' '+(await r.text()).slice(0,200));return r.json()}
+const jwt=t=>JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+async function handleCallback(){
+const q=new URLSearchParams(location.search);if(!q.get('code'))return false;
+const p=JSON.parse(sessionStorage.getItem('pi.pkce')||'{}');history.replaceState(null,'',location.pathname);
+if(q.get('state')!==p.st){msg('Login failed: state did not match. Try again.',1);return false}
+try{const t=await token({grant_type:'authorization_code',code:q.get('code'),client_id:cfg.clientId,code_verifier:p.v});
+const j=jwt(t.access_token),id=+String(j.sub).split(':')[2];
+chars=chars.filter(c=>c.id!==id);chars.push({id,name:j.name,refresh:t.refresh_token,access:t.access_token,exp:Date.now()+t.expires_in*1000-60000});
+LS.set('pi.chars',chars);msg('Added '+j.name+'.');return true}
+catch(e){msg('Login failed: '+e.message+' (see Settings > Troubleshooting).',1);return false}}
+async function access(c){if(c.access&&c.exp>Date.now())return c.access;
+const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});
+c.access=t.access_token;c.refresh=t.refresh_token||c.refresh;c.exp=Date.now()+t.expires_in*1000-60000;LS.set('pi.chars',chars);return c.access}
+async function esi(path,c,opt={}){const h={...(opt.headers||{})};if(c)h.Authorization='Bearer '+await access(c);
+const r=await fetch(ESI+path+(path.includes('?')?'&':'?')+'datasource=tranquility',{...opt,headers:h});
+if(!r.ok)throw new Error(path.split('?')[0]+' '+r.status);return r.json()}
+async function nm(kind,id){const k=kind+id;if(names[k])return names[k];const o=await esi(`/universe/${kind}/${id}/`);
+names[k]=kind==='schematics'?{n:o.schematic_name,c:o.cycle_time}:o.name;return names[k]}
+
+/* ---------- data refresh ---------- */
+async function refreshAll(){if(!chars.length){msg('Add a character first.',1);show('chars');return}
+busy(true);const planets=[],skills={};
+try{for(const c of chars){$('#status').textContent='Reading '+c.name+'…';
+try{const s=await esi(`/characters/${c.id}/skills/`,c);skills[c.id]={};for(const k of s.skills)if(SKILLS[k.skill_id])skills[c.id][k.skill_id]=k.active_skill_level;
+const list=await esi(`/characters/${c.id}/planets/`,c);
+for(const p of list){const d=await esi(`/characters/${c.id}/planets/${p.planet_id}/`,c);
+const pins=[];for(const pin of d.pins){const o={type_id:pin.type_id,contents:pin.contents||[]};
+if(pin.extractor_details){o.ex=pin.extractor_details;o.install=pin.install_time;o.expiry=pin.expiry_time;o.lcs=pin.last_cycle_start}
+else{const sid=pin.schematic_id||pin.factory_details?.schematic_id;if(sid){o.s=await nm('schematics',sid);o.lcs=pin.last_cycle_start}else o.t=await nm('types',pin.type_id)}
+pins.push(o)}
+planets.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins})}}
+catch(e){msg(c.name+': '+e.message,1)}}
+data={planets,skills,at:new Date().toISOString()};LS.set('pi.data',data);LS.set('pi.names',names);
+await loadPrices();msg('Refreshed '+planets.length+' planets.')}
+finally{busy(false);render()}}
+
+async function loadPrices(){try{$('#status').textContent='Loading prices…';
+const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([cfg.hub])});
+const sys=ids.systems?.[0];if(!sys){msg('System "'+cfg.hub+'" not found.',1);return}
+const s=await esi(`/universe/systems/${sys.id}/`),con=await esi(`/universe/constellations/${s.constellation_id}/`),reg=await esi(`/universe/regions/${con.region_id}/`);
+const need=new Set();for(const p of data.planets)for(const x of analyze(p).products)need.add(x.n);
+const p={},cut=Date.now()-7*864e5;
+await Promise.all([...need].map(async n=>{const it=ITEMS[n];if(!it)return;try{const h=await esi(`/markets/${con.region_id}/history/?type_id=${it.id}`);
+let v=0,w=0;for(const x of h)if(Date.parse(x.date)>cut){v+=x.volume;w+=x.average*x.volume}
+const v30=h.filter(x=>Date.parse(x.date)>Date.now()-30*864e5).reduce((a,x)=>a+x.volume,0);p[n]={price:v?w/v:(h.at(-1)?.average||0),vol30:v30/30}}catch{}}));
+prices={regionName:reg.name,at:new Date().toISOString(),p};LS.set('pi.prices',prices)}
+catch(e){msg('Prices: '+e.message,1)}}
+
+/* ---------- analysis ---------- */
+function cycOut(base,k,cyc){const w=cyc/900,t=(k+.5)*w,d=base/(1+t*.012),ph=Math.pow(base,.7);
+const s=Math.max((Math.cos(ph+t/12)+Math.cos(ph/2+t*.2)+Math.cos(t*.5))/3,0);return Math.floor(w*d*(1+.8*s))}
+function analyze(p){const now=Date.now(),last=Date.parse(p.last),ex=[],fac={},stor=[],issues=[];
+for(const pin of p.pins){
+if(pin.ex){const d=pin.ex,it=BYID[d.product_type_id],inst=Date.parse(pin.install),exp=Date.parse(pin.expiry);
+let tot=0;const n=d.cycle_time?Math.max(1,Math.round((exp-inst)/1000/d.cycle_time)):0;for(let k=0;k<n;k++)tot+=cycOut(d.qty_per_cycle,k,d.cycle_time);
+const hrs=(exp-inst)/36e5;ex.push({prod:it?.n||'Unknown',heads:d.heads?.length||0,rate:hrs>0?tot/hrs:0,total:tot,exp,left:exp-now})}
+else if(pin.s){const g=fac[pin.s.n]||(fac[pin.s.n]={name:pin.s.n,count:0,cycle:pin.s.c,stalled:0});g.count++;
+const lc=pin.lcs?Date.parse(pin.lcs):0;if(!lc||last-lc>2*pin.s.c*1000)g.stalled++}
+else if(pin.t){const cap=/Launchpad/.test(pin.t)?10000:/Storage/.test(pin.t)?12000:/Command Center/.test(pin.t)?500:0;
+if(cap){let used=0;for(const c of pin.contents)used+=c.amount*(BYID[c.type_id]?.v??0);stor.push({t:pin.t,cap,used,contents:pin.contents,cc:/Command Center/.test(pin.t)})}}}
+const supply={};for(const e of ex)supply[e.prod]=(supply[e.prod]||0)+e.rate;
+const imports=new Set(),groups=Object.values(fac).sort((a,b)=>(ITEMS[a.name]?.t||9)-(ITEMS[b.name]?.t||9));
+for(const g of groups){const r=ITEMS[g.name];g.cap=g.count*3600/g.cycle*(r?.o||0);g.run=0;if(!r?.in)continue;
+let poss=Infinity;for(const[i,q]of r.in){if(!(i in supply))imports.add(i);poss=Math.min(poss,(supply[i]||0)/q)}
+const cyc=Math.min(g.count*3600/g.cycle,poss);for(const[i,q]of r.in)supply[i]=(supply[i]||0)-cyc*q;
+supply[g.name]=(supply[g.name]||0)+cyc*r.o;g.run=cyc*r.o;g.util=g.cap?g.run/g.cap:0}
+const products=[],raw=[];for(const[n,v]of Object.entries(supply)){if(v<=.01)continue;const it=ITEMS[n]||{t:0,v:0,b:0};(it.t>=1?products:raw).push({n,rate:v,t:it.t,vol:it.v,base:it.b})}
+products.sort((a,b)=>b.t-a.t||b.rate-a.rate);
+const pads=stor.filter(s=>!s.cc),cap=pads.reduce((a,s)=>a+s.cap,0),used=pads.reduce((a,s)=>a+s.used,0);
+const m3h=[...products,...raw].reduce((a,x)=>a+x.rate*x.vol,0),fullAt=m3h>0&&cap?last+(cap-used)/m3h*36e5:Infinity;
+const minLeft=ex.length?Math.min(...ex.map(e=>e.left)):null;
+for(const e of ex){if(e.left<=0)issues.push([2,`${e.prod} extractor stopped`]);else if(e.left<6*36e5)issues.push([1,`${e.prod} extractor ends in ${dur(e.left)}`])}
+for(const g of groups)if(g.stalled)issues.push([1,`${g.stalled}/${g.count} ${g.name} idle at last snapshot`]);
+if(fullAt<now)issues.push([2,'Storage probably full']);else if(fullAt<now+864e5)issues.push([1,'Storage full in '+dur(fullAt-now)]);
+if(imports.size)issues.push([0,'Needs imports: '+[...imports].join(', ')]);
+return{ex,groups,stor,products,raw,cap,used,fullAt,minLeft,issues,imports}}
+function money(p,a,days){let gross=0,tax=0;for(const x of a.products){const q=x.rate*24*days,pr=prices.p[x.n]?.price||0;gross+=q*pr;tax+=q*x.base*cfg.skyhook/100}
+const fees=gross*(cfg.sales+cfg.broker)/100;return{gross,tax,fees,net:gross-tax-fees}}
+
+/* ---------- views ---------- */
+function show(v){view=v;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));render()}
+const pname=p=>esc(p.name)+' <span class="mute">'+esc(p.type)+'</span>';
+const sev=s=>['mute','warn','bad'][s];
+function empty(){return chars.length?'<div class="card">No planet data yet. Press <b>Refresh from EVE</b>.</div>':'<div class="card">Start in <b>Settings</b> (enter your Client ID), then add characters on the <b>Characters</b> tab.</div>'}
+function render(){busy(false);const P=data.planets.map(p=>({p,a:analyze(p)}));
+if(view==='overview'){if(!P.length){$('#v-overview').innerHTML=empty();return}
+const iss=P.flatMap(({p,a})=>a.issues.map(i=>({p,s:i[0],t:i[1]}))).sort((x,y)=>y.s-x.s);
+const net=P.reduce((s,{p,a})=>s+money(p,a,1).net,0),stopped=P.reduce((s,{a})=>s+a.ex.filter(e=>e.left<=0).length,0),soon=P.reduce((s,{a})=>s+a.ex.filter(e=>e.left>0&&e.left<864e5).length,0);
+const plex=cfg.plex*cfg.plexN,month=net*cfg.days;
+$('#v-overview').innerHTML=`<div class="kpis">
+<div class="kpi"><b>${P.length}</b><span>planets on ${chars.length} characters</span></div>
+<div class="kpi"><b class="${stopped?'bad':'ok'}">${stopped}</b><span>extractors stopped</span></div>
+<div class="kpi"><b class="${soon?'warn':''}">${soon}</b><span>extractors ending within 24h</span></div>
+<div class="kpi"><b>${isk(net)}</b><span>est. net ISK per day</span></div>
+<div class="kpi"><b>${plex?Math.round(month/plex*100):0}%</b><span>of PLEX over ${cfg.days} days</span></div></div>
+<h2>Needs attention</h2><div class="card">${iss.length?'<table>'+iss.map(i=>`<tr><td><span class="pill ${sev(i.s)}">${['info','soon','now'][i.s]}</span></td><td>${pname(i.p)}</td><td>${esc(i.t)}</td><td class="mute">${esc(i.p.charName)}</td></tr>`).join('')+'</table>':'<span class="ok">Everything is running.</span>'}</div>
+<h2>All planets</h2><div class="card scroll"><table><thead><tr><th>Character</th><th>Planet</th><th>Makes</th><th class="n">Units/h</th><th>Extractors end</th><th>Factory use</th><th>Storage</th><th class="n">Net/day</th><th>Snapshot</th></tr></thead><tbody>
+${P.map(({p,a})=>{const top=a.products[0],util=a.groups.length?a.groups.reduce((s,g)=>s+g.run,0)/Math.max(1,a.groups.reduce((s,g)=>s+g.cap,0)):0,st=a.cap?a.used/a.cap:0;
+return`<tr><td>${esc(p.charName)}</td><td>${pname(p)}</td><td>${esc(top?.n||'-')}</td><td class="n">${top?top.rate.toFixed(1):'-'}</td>
+<td class="${a.minLeft==null?'mute':a.minLeft<=0?'bad':a.minLeft<864e5?'warn':''}">${a.minLeft==null?'-':dur(a.minLeft)}</td>
+<td><div class="bar"><i style="width:${Math.round(util*100)}%"></i></div></td><td>${Math.round(st*100)}%</td><td class="n">${isk(money(p,a,1).net)}</td><td class="mute">${ago(p.last)}</td></tr>`}).join('')}</tbody></table></div>
+<p class="mute">Prices: 7-day average in ${esc(prices.regionName||'?')} (${ago(prices.at)}). Extraction rates are estimated from each program's yield curve.</p>`}
+if(view==='planets'){$('#v-planets').innerHTML=P.length?P.map(({p,a})=>`<div class="card"><h3>${pname(p)} <span class="mute">· ${esc(p.charName)} · CC level ${p.level} · snapshot ${ago(p.last)}</span></h3>
+${a.issues.map(i=>`<div class="${sev(i[0])}">${esc(i[1])}</div>`).join('')}
+<div class="scroll"><table><thead><tr><th>Extractor</th><th class="n">Heads</th><th class="n">Avg units/h</th><th class="n">Program total</th><th>Ends</th></tr></thead><tbody>
+${a.ex.map(e=>`<tr><td>${esc(e.prod)}</td><td class="n">${e.heads}</td><td class="n">${fmt(e.rate)}</td><td class="n">${fmt(e.total)}</td><td class="${e.left<=0?'bad':e.left<864e5?'warn':''}">${dur(e.left)}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">None</td></tr>'}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Factory</th><th class="n">Count</th><th class="n">Out/h</th><th class="n">Max/h</th><th>Use</th></tr></thead><tbody>
+${a.groups.map(g=>`<tr><td>${esc(g.name)} <span class="mute">P${ITEMS[g.name]?.t??'?'}</span></td><td class="n">${g.count}</td><td class="n">${g.run.toFixed(1)}</td><td class="n">${g.cap.toFixed(1)}</td><td><div class="bar"><i style="width:${Math.round((g.util||0)*100)}%"></i></div></td></tr>`).join('')||'<tr><td colspan="5" class="mute">None</td></tr>'}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Leaves the planet</th><th class="n">Units/h</th><th class="n">Units/day</th><th class="n">m³/day</th></tr></thead><tbody>
+${[...a.products,...a.raw].map(x=>`<tr><td>${esc(x.n)} <span class="mute">P${x.t}${x.t?'':' surplus'}</span></td><td class="n">${x.rate.toFixed(1)}</td><td class="n">${fmt(x.rate*24)}</td><td class="n">${fmt(x.rate*24*x.vol)}</td></tr>`).join('')}</tbody></table></div>
+<p class="mute">Storage: ${fmt(a.used)} / ${fmt(a.cap)} m³ at snapshot${a.stor.flatMap(s=>s.contents).length?' · holding '+esc(a.stor.flatMap(s=>s.contents).map(c=>fmt(c.amount)+' '+(BYID[c.type_id]?.n||c.type_id)).join(', ')):''}</p></div>`).join(''):empty()}
+if(view==='hauling'){const d=cfg.haulDays,rows=P.map(({p,a})=>({p,items:a.products.map(x=>({...x,q:x.rate*24*d})),raw:a.raw.reduce((s,x)=>s+x.rate*24*d*x.vol,0)}));
+const tot=rows.reduce((s,r)=>s+r.items.reduce((t,x)=>t+x.q*x.vol,0),0);
+$('#v-hauling').innerHTML=P.length?`<h2>Fetch run: next ${d} day${d>1?'s':''}</h2>
+<label for="hd">Days</label><input id="hd" type="range" min="1" max="14" value="${d}" style="max-width:320px"> <b>${d}</b>
+<div class="kpis" style="margin-top:10px"><div class="kpi"><b>${fmt(tot)} m³</b><span>finished goods to collect</span></div>
+<div class="kpi"><b>${isk(rows.reduce((s,r)=>s+r.items.reduce((t,x)=>t+x.q*(prices.p[x.n]?.price||0),0),0))}</b><span>gross value</span></div></div>
+<div class="card scroll"><table><thead><tr><th>Character</th><th>Planet</th><th>Item</th><th class="n">Units</th><th class="n">m³</th><th class="n">Value</th></tr></thead><tbody>
+${rows.flatMap(r=>r.items.map(x=>`<tr><td>${esc(r.p.charName)}</td><td>${pname(r.p)}</td><td>${esc(x.n)}</td><td class="n">${fmt(x.q)}</td><td class="n">${fmt(x.q*x.vol)}</td><td class="n">${isk(x.q*(prices.p[x.n]?.price||0))}</td></tr>`)).join('')}</tbody></table></div>
+<p class="mute">Assumes extractors are restarted on time. Unprocessed raw surplus adds about ${fmt(rows.reduce((s,r)=>s+r.raw,0))} m³ if you also haul it.</p>
+<button class="btn" id="csv">Download CSV</button>`:empty();
+const hd=$('#hd');if(hd)hd.oninput=()=>{cfg.haulDays=+hd.value;LS.set('pi.cfg',cfg);render()};
+const cb=$('#csv');if(cb)cb.onclick=()=>{const lines=[['Character','Planet','Item','Units','m3','Value']];for(const r of rows)for(const x of r.items)lines.push([r.p.charName,r.p.name,x.n,Math.round(x.q),Math.round(x.q*x.vol),Math.round(x.q*(prices.p[x.n]?.price||0))]);
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.map(l=>l.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-haul.csv';a.click()}}
+if(view==='income'){const by={};for(const{p,a}of P){const m=money(p,a,cfg.days);const o=by[p.charName]||(by[p.charName]={gross:0,tax:0,fees:0,net:0,rows:[]});for(const k of['gross','tax','fees','net'])o[k]+=m[k];o.rows.push({p,a,m})}
+const net=Object.values(by).reduce((s,o)=>s+o.net,0),plex=cfg.plex*cfg.plexN;
+$('#v-income').innerHTML=P.length?`<h2>Income over ${cfg.days} days</h2><div class="kpis">
+<div class="kpi"><b>${isk(net)}</b><span>account net</span></div><div class="kpi"><b>${isk(plex)}</b><span>PLEX cost (${cfg.plexN} × ${isk(cfg.plex)})</span></div>
+<div class="kpi"><b class="${net>=plex?'ok':'warn'}">${plex?Math.round(net/plex*100):0}%</b><span>coverage</span></div><div class="kpi"><b class="${net>=plex?'ok':'bad'}">${isk(net-plex)}</b><span>surplus / shortfall</span></div></div>
+${Object.entries(by).map(([c,o])=>`<div class="card scroll"><h3>${esc(c)} <span class="mute">net ${isk(o.net)}</span></h3><table><thead><tr><th>Planet</th><th>Product</th><th class="n">Units</th><th class="n">Price</th><th class="n">Gross</th><th class="n">Export tax</th><th class="n">Market fees</th><th class="n">Net</th></tr></thead><tbody>
+${o.rows.map(({p,a,m})=>`<tr><td>${pname(p)}</td><td>${esc(a.products.map(x=>x.n).join(', ')||'-')}</td><td class="n">${fmt(a.products.reduce((s,x)=>s+x.rate*24*cfg.days,0))}</td><td class="n">${a.products[0]?fmt(prices.p[a.products[0].n]?.price):'-'}</td><td class="n">${isk(m.gross)}</td><td class="n">${isk(m.tax)}</td><td class="n">${isk(m.fees)}</td><td class="n"><b>${isk(m.net)}</b></td></tr>`).join('')}</tbody></table></div>`).join('')}
+<p class="mute">Sales tax ${cfg.sales}% + broker ${cfg.broker}% on gross; export tax ${cfg.skyhook}% of each item's base value. Change these in Settings.</p>`:empty()}
+if(view==='chars'){$('#v-chars').innerHTML=`<h2>Characters</h2><button class="btn pri" id="add">Add character (EVE login)</button>
+${chars.map(c=>{const s=data.skills[c.id]||{},used=data.planets.filter(p=>p.char===c.id).length,max=(s[2495]??0)+1;
+return`<div class="card charrow"><img alt="" src="https://images.evetech.net/characters/${c.id}/portrait?size=64"><div style="flex:1"><b>${esc(c.name)}</b>
+<div class="mute">Colonies ${used} / ${max} · ${Object.entries(SKILLS).map(([id,n])=>esc(n)+' '+(s[id]??'–')).join(' · ')}</div></div><button class="btn" data-rm="${c.id}">Remove</button></div>`}).join('')||'<div class="card mute">No characters yet.</div>'}`;
+$('#add').onclick=login;document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{chars=chars.filter(c=>c.id!==+b.dataset.rm);LS.set('pi.chars',chars);data.planets=data.planets.filter(p=>p.char!==+b.dataset.rm);LS.set('pi.data',data);render()})}
+if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e)e.value=cfg[k]}$('#cbhint').textContent=location.origin+location.pathname}}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('#refresh').onclick=refreshAll;
+$('#save').onclick=()=>{for(const k of Object.keys(DEF)){const e=$('#'+k);if(e)cfg[k]=typeof DEF[k]==='number'?+e.value:e.value.trim()}LS.set('pi.cfg',cfg);msg('Settings saved.');render()};
+$('#reprice').onclick=async()=>{busy(true);await loadPrices();busy(false);render()};
+setInterval(()=>{if(view==='overview')render()},60000);
+handleCallback().then(added=>{render();if(added)refreshAll()});
+}
+</script>
+</body>
+</html>
