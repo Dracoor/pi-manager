@@ -69,6 +69,9 @@ ol li,ul li{margin:4px 0}
 .dot.run{background:var(--acc)}.dot.idle{background:#5b8bd6}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
 .ccm .bk{width:80px;padding:3px 6px}.ccm label{align-self:center}
 .ib{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:6px;width:34px;height:30px;cursor:pointer}.ib:hover{border-color:var(--acc)}.ib.del:hover{border-color:var(--bad)}
+.mixsvg{width:100%;height:auto;display:block}.mixsvg text{fill:var(--mute);font-size:11px}.mixsvg .xl{font-size:11.5px}.mixsvg .axt{font-size:10.5px}
+.mixsvg .gl{stroke:var(--line);stroke-width:1}.mixsvg .ml{fill:none;stroke:#cfe8f0;stroke-width:1.6}.mixsvg .md{fill:#cfe8f0}
+.lg{display:flex;justify-content:center;gap:16px;font-size:12px;color:var(--mute)}.lg i{display:inline-block;margin-right:5px;vertical-align:middle}.lg .sw{width:10px;height:10px;border-radius:2px;background:var(--mute)}.lg .ln{width:16px;height:2px;background:#cfe8f0}
 </style>
 </head>
 <body>
@@ -324,8 +327,19 @@ let sel={char:null,planet:null},sub='overview',pfilter='';let ecuRows=[];
 const TYPES=['barren','temperate','oceanic','lava','gas','ice','storm','plasma'];
 const ttl=t=>t.charAt(0).toUpperCase()+t.slice(1);
 const when=t=>new Date(t).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
-function mixCard(title,rows){const max=Math.max(1,...rows.map(r=>r[1]));
-return`<div class="card mix"><h3>${title}</h3>${rows.length?rows.map(([n,v])=>`<div class="mrow"><span>${esc(n)}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><b>${v>=100?fmt(v):v.toFixed(1)}</b></div>`).join(''):'<span class="mute">None</span>'}<small class="mute">units per hour</small></div>`}
+const MIXC=['#8fd16a','#5fb3e6','#6fd1b8','#e6705f','#e6c86f','#8f9be6','#c77fe0','#e69a5f','#5fe0a0','#e05f9b','#9fe05f','#5f8fe0'];
+function mixCard(title,rows){if(!rows.length)return`<div class="card mix"><h3>${title}</h3><span class="mute">None for this selection.</span></div>`;
+const days=cfg.days,W=400,H=250,L=46,R=40,T=12,B=74,iw=W-L-R,ih=H-T-B,n=rows.length,step=iw/n,bw=Math.min(40,step*.6);
+const nice=v=>{const e=10**Math.floor(Math.log10(v||1)),f=v/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+const maxH=nice(Math.max(...rows.map(r=>r[1]))),maxT=maxH*24*days,y=v=>T+ih-v/maxH*ih,ax=v=>v>=1e6?(v/1e6).toFixed(v%1e6?1:0)+'M':v>=1e3?(v/1e3).toFixed(v%1e3?1:0)+'k':(+v.toFixed(1))+'';
+let g='';for(let i=0;i<=4;i++){const v=maxH*i/4,yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" class="gl"/><text x="${L-6}" y="${yy+4}" text-anchor="end">${ax(v*24*days)}</text><text x="${W-R+6}" y="${yy+4}">${ax(v)}</text>`}
+const pts=rows.map(([nm,v],i)=>[L+step*(i+.5),y(v)]);
+const bars=rows.map(([nm,v],i)=>{const x=L+step*(i+.5),c=MIXC[i%MIXC.length];return`<g><title>${esc(nm)}: ${fmt(v*24*days)} units in ${days} days · ${v>=100?fmt(v):v.toFixed(1)}/h</title><rect x="${x-bw/2}" y="${y(v)}" width="${bw}" height="${T+ih-y(v)}" rx="3" fill="${c}" fill-opacity=".85"/>
+<text class="xl" transform="translate(${x+4},${T+ih+12}) rotate(-35)" text-anchor="end" fill="${c}">${esc(nm.length>16?nm.slice(0,15)+'…':nm)}</text></g>`}).join('');
+return`<div class="card mix"><h3>${title}</h3><svg class="mixsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${g}
+<text class="axt" transform="translate(10,${T+ih/2}) rotate(-90)" text-anchor="middle">Total units (${days}d)</text><text class="axt" transform="translate(${W-6},${T+ih/2}) rotate(90)" text-anchor="middle">Units / h</text>
+${bars}<polyline points="${pts.map(q=>q.join(',')).join(' ')}" class="ml"/>${pts.map(([x,yy])=>`<circle cx="${x}" cy="${yy}" r="3" class="md"/>`).join('')}</svg>
+<div class="lg"><span><i class="sw"></i>Total units</span><span><i class="ln"></i>Units / h</span></div></div>`}
 function renderPlanets(P){
 const scope=P.filter(({p})=>sel.planet?p.id===sel.planet:sel.char?p.char===sel.char:true);
 const title=sel.planet?scope[0]?.p.name:sel.char?chars.find(c=>c.id===sel.char)?.name:'All characters';
@@ -345,7 +359,7 @@ body=`<div class="tri">
 <div class="card"><h3>Stalled factories</h3><small class="mute">Idle at the last snapshot</small>${stalls.length?`<table><tr><th>Planet</th><th>Factory</th><th>Since</th></tr>${stalls.map(({p,g})=>`<tr><td>${esc(p.name)}</td><td>${esc(g.name)} <span class="mute">${g.stalled}/${g.count}</span></td><td class="bad">${when(g.since)}</td></tr>`).join('')}</table>`:'<p class="ok">None</p>'}</div>
 <div class="card"><h3>Storage overflows (24h)</h3><small class="mute">Launchpads and storage projected to fill</small>${flows.length?`<table><tr><th>Planet</th><th>Used</th><th>Full</th></tr>${flows.map(({p,a})=>`<tr><td>${esc(p.name)}</td><td>${Math.round(a.used/a.cap*100)}%</td><td class="${a.fullAt<Date.now()?'bad':'warn'}">${a.fullAt<Date.now()?'now':dur(a.fullAt-Date.now())}</td></tr>`).join('')}</table>`:'<p class="ok">None predicted</p>'}</div>
 <div class="card"><h3>Planet summary</h3><small class="mute">${scope.length} planets across ${Object.keys(tc).length} types</small><div class="types">${TYPES.map(t=>`<div><span>${ttl(t)}</span><b>${tc[t]||0}</b></div>`).join('')}</div></div></div>
-<div class="quad">${['P0 output (extraction)','P1 output','P2 output','P3 output','P4 output'].map((h,i)=>i<3||Object.keys(mix[i]).length?mixCard(h,Object.entries(mix[i]).sort((x,y)=>y[1]-x[1])):'').join('')}</div>
+<div class="quad">${['P0 output mix','P1 output mix','P2 output mix','P3 output mix','P4 output mix'].map((h,i)=>i<3||Object.keys(mix[i]).length?mixCard(h,Object.entries(mix[i]).sort((x,y)=>y[1]-x[1])):'').join('')}</div>
 <div class="card scroll"><h3>Extractor control units</h3><table><thead><tr><th>Character</th><th>Planet</th><th>Product</th><th class="n">Heads</th><th class="n">Qty / cycle</th><th class="n">Avg / h</th><th>Time left</th><th class="n">Cycles left</th><th>Expiry</th></tr></thead><tbody>
 ${ecus.map(({p,e})=>`<tr><td>${esc(p.charName)}</td><td>${esc(p.name)} <span class="mute">${esc(p.type)}</span></td><td>${esc(e.prod)}</td><td class="n">${e.heads}</td><td class="n">${fmt(e.qty)}</td><td class="n">${fmt(e.rate)}</td><td class="${e.left<=0?'bad':e.left<6*36e5?'warn':''}">${dur(e.left)}</td><td class="n">${Math.max(0,e.left/1000/e.cyc).toFixed(1)}</td><td>${when(e.exp)}</td></tr>`).join('')}</tbody></table></div>`}
 if(sub==='details'){const d=cfg.haulDays;
