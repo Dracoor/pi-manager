@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PI Manager</title>
+<title>Eve App</title>
 <style>
 :root{color-scheme:dark;--bg:#03070d;--panel:linear-gradient(180deg,rgba(24,42,60,.78),rgba(10,20,32,.78));--solid:#0e1a27;--line:rgba(130,190,230,.17);--ink:#e9f3fb;--mute:#8ba3b8;--acc:#6ecdff;--ok:#74e6b4;--warn:#ffc56b;--bad:#ff8a8a;--btn:linear-gradient(180deg,#9be0ff,#4fb4ee);--on:#04202f}
 *{box-sizing:border-box;min-width:0}
@@ -166,7 +166,7 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 </head>
 <body>
 <header>
-<h1>PI Manager</h1>
+<h1>Eve App</h1>
 <nav id="tabs">
 <button data-v="overview" class="on">Overview</button>
 <button data-v="planets">Planets</button>
@@ -177,6 +177,7 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <button data-v="hauling">Hauling</button>
 <button data-v="income">Income</button>
 <button data-v="sales">Sales</button>
+<button data-v="industry">Industry</button>
 <button data-v="mining">Mining</button>
 <button data-v="training">Training</button>
 <button data-v="chars">Characters</button>
@@ -196,6 +197,7 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <section id="v-hauling"></section>
 <section id="v-income"></section>
 <section id="v-sales"></section>
+<section id="v-industry"></section>
 <section id="v-mining"></section>
 <section id="v-training"></section>
 <section id="v-chars"></section>
@@ -221,12 +223,13 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <label class="sco"><input type="checkbox" id="alertSoon"><span>An extractor is about to stop</span></label>
 <label class="sco"><input type="checkbox" id="alertStore"><span>Storage is about to fill up (forecast)</span></label>
 <label class="sco"><input type="checkbox" id="alertRaid"><span>A skyhook on one of my planets is open to raiding</span></label>
+<label class="sco"><input type="checkbox" id="alertJob"><span>An industry job is ready to collect</span></label>
 <label for="alertHours">Hours of warning</label><input id="alertHours" type="number" min="0.5" step="0.5" style="max-width:120px">
 <p class="mute">Click Save settings above after changing these. Saving a blank webhook turns alerts off.</p>
 <details><summary>Recent alerts</summary><div id="alog" class="mute"></div></details></div>
 <div class="card"><h3>EVE application</h3>
 <p>At <code>developers.eveonline.com</code>, your application needs this callback URL: <code id="cbhint"></code> and these scopes:</p>
-<p><code>esi-planets.manage_planets.v1</code> <code>esi-skills.read_skills.v1</code> <code>esi-assets.read_assets.v1</code> <code>esi-universe.read_structures.v1</code> <code>esi-markets.structure_markets.v1</code> <code>esi-markets.read_character_orders.v1</code> <code>esi-wallet.read_character_wallet.v1</code> <code>esi-skills.read_skillqueue.v1</code> <code>esi-industry.read_character_mining.v1</code></p>
+<p><code>esi-planets.manage_planets.v1</code> <code>esi-skills.read_skills.v1</code> <code>esi-assets.read_assets.v1</code> <code>esi-universe.read_structures.v1</code> <code>esi-markets.structure_markets.v1</code> <code>esi-markets.read_character_orders.v1</code> <code>esi-wallet.read_character_wallet.v1</code> <code>esi-skills.read_skillqueue.v1</code> <code>esi-industry.read_character_mining.v1</code> <code>esi-industry.read_character_jobs.v1</code></p>
 <h3>Good to know</h3><ul>
 <li><b>"Invalid redirect" when logging in</b>: the callback above and in your EVE application must match exactly, including the trailing slash.</li>
 <li><b>"Invalid scope" when logging in</b>: a scope in the list above is missing from your EVE application.</li>
@@ -246,7 +249,7 @@ const TRADE={16622:'Accounting',3446:'Broker Relations'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},alertStop:true,alertSoon:true,alertStore:true,alertHours:2,alertRaid:false,hooks:{}};
+const DEF={clientId:'',callback:location.origin+location.pathname,hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},alertStop:true,alertSoon:true,alertStore:true,alertHours:2,alertRaid:false,alertJob:false,hooks:{}};
 let cfg={...DEF},cfg0={...DEF},chars=[],data={planets:[],skills:{},at:null},prices={regionName:'',at:null,p:{}},names={},srv={rev:0,busy:'',errors:[]},ready=false;
 let view='overview';
 
@@ -256,7 +259,7 @@ const ago=iso=>iso?dur(Date.now()-Date.parse(iso))+' ago':'never';
 function msg(t,err){const d=document.createElement('div');if(err)d.className='e';d.textContent=t;$('#msg').prepend(d);setTimeout(()=>d.remove(),err?20000:8000)}
 
 /* ---------- server ---------- */
-async function api(p,body){let r;try{r=await fetch('/api/'+p,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-PI':'1'},body:JSON.stringify(body)})}catch{throw new Error('PI Manager server not reachable')}
+async function api(p,body){let r;try{r=await fetch('/api/'+p,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-PI':'1'},body:JSON.stringify(body)})}catch{throw new Error('Eve App server not reachable')}
 const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Server error '+r.status);return j}
 function saveCfg(){const ch={};for(const k of Object.keys(DEF))if(JSON.stringify(cfg[k])!==JSON.stringify(cfg0[k]))ch[k]=cfg[k];if(!Object.keys(ch).length)return Promise.resolve();
 cfg0=JSON.parse(JSON.stringify(cfg));return api('cfg',ch).catch(e=>msg('Not saved: '+e.message,1))}
@@ -275,9 +278,10 @@ try{await api('refresh',only?{only}:{});srv.busy='Starting';setStatus();setTimeo
 async function esi(path){const r=await fetch(ESI+path+(path.includes('?')?'&':'?')+'datasource=tranquility');if(!r.ok)throw new Error(path.split('?')[0]+' '+r.status);return r.json()}
 const OPT=[['structure','Structure market prices','Reads the order book of your home structure, so list prices are real instead of the region average. One character with docking access is enough.'],
 ['orders','Market orders','Reads your open orders: what is listed, how much is left, and whether you have been undercut.'],
-['wallet','Wallet transactions','Records what your PI actually sold for. EVE bundles balance and journal into this permission; PI Manager never requests either.'],
+['wallet','Wallet transactions','Records what your PI actually sold for. EVE bundles balance and journal into this permission; Eve App never requests either.'],
 ['queue','Skills in training','Reads the skill queue for the Training screen. First add esi-skills.read_skillqueue.v1 to your EVE application, or EVE refuses the login.'],
-['mining','Mining ledger','Reads what this character mined, for the Mining screen. First add esi-industry.read_character_mining.v1 to your EVE application, or EVE refuses the login.']];
+['mining','Mining ledger','Reads what this character mined, for the Mining screen. First add esi-industry.read_character_mining.v1 to your EVE application, or EVE refuses the login.'],
+['jobs','Industry jobs','Reads manufacturing, research and invention jobs, for the Industry screen. First add esi-industry.read_character_jobs.v1 to your EVE application, or EVE refuses the login.']];
 function openScopes(id,want){const c=chars.find(x=>x.id===id),d=$('#scopes');if(!cfg.clientId){msg('Enter your EVE Client ID in Settings first.',1);show('settings');return}
 d.innerHTML=`<h3>${c?'Scopes · '+esc(c.name):'Add a character'}</h3><b>Required</b>
 ${['Planetary colonies','Character skills','Character assets','Structure names'].map(x=>`<label class="sco"><input type="checkbox" checked disabled><span>${x}</span></label>`).join('')}
@@ -358,6 +362,7 @@ if(P.length){const el=$('#v-income'),save=()=>{saveCfg();render()};
 el.querySelectorAll('[data-ship]').forEach(b=>b.onchange=()=>{const id=+b.dataset.ship;if(b.checked){const best=chars.filter(x=>x.id!==id).sort((x,y)=>fee(x.id)-fee(y.id))[0];if(best)cfg.shipTo[id]=best.id}else delete cfg.shipTo[id];save()});
 el.querySelectorAll('[data-shipto]').forEach(s=>s.onchange=()=>{cfg.shipTo[+s.dataset.shipto]=+s.value;save()})}}
 if(view==='sales')renderSales();
+if(view==='industry')renderIndustry();
 if(view==='mining')renderMining();
 if(view==='training')renderTraining();
 if(view==='chars')renderChars();
@@ -448,7 +453,7 @@ $('#compact').onchange=e=>{cfg.compact=e.target.checked;saveCfg();renderChars()}
 $('#auto').onchange=e=>{cfg.auto=e.target.checked;saveCfg();renderChars()};
 el.querySelectorAll('[data-bk]').forEach(i=>i.onchange=()=>{cfg.brokerBy={...(cfg.brokerBy||{}),[i.dataset.bk]:i.value===''?undefined:+i.value};saveCfg();msg('Broker fee saved.');renderChars()});
 el.querySelectorAll('[data-sync]').forEach(b=>b.onclick=()=>refreshAll([+b.dataset.sync]));
-el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm,c=chars.find(x=>x.id===id);if(!confirm('Remove '+c.name+' from PI Manager? This also deletes its saved sales history.'))return;
+el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.rm,c=chars.find(x=>x.id===id);if(!confirm('Remove '+c.name+' from Eve App? This also deletes its saved sales history.'))return;
 api('remove',{id}).then(loadState).then(render).catch(e=>msg(e.message,1))})}
 
 function yourPlanets(P){const rates=P.flatMap(({a})=>a.ex.map(e=>e.rate)).sort((x,y)=>x-y),med=rates[Math.floor(rates.length/2)]||0;
@@ -774,6 +779,31 @@ ${sal.tx.filter(t=>t.at>since).slice(0,200).map(t=>`<tr><td>${when(t.at)}</td><t
 el.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{sdays=+b.dataset.sd;renderSales()});
 $('#txcsv').onclick=()=>{const L=[['When','Character','Product','Type','Units','Price'],...sal.tx.map(t=>[new Date(t.at).toISOString(),cn(t.char),BYID[t.type].n,t.buy?'Bought':'Sold',t.qty,t.price])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-sales.csv';a.click()}}
 
+/* ---------- industry ---------- */
+const ACT={1:'Manufacturing',3:'Time research',4:'Material research',5:'Copying',7:'Reverse engineering',8:'Invention',9:'Reactions',11:'Reactions'};
+/* job slots: 1 to start with, +1 per level of the two skills in each group */
+const SLOTS=[['Factory',[1],[3387,24625]],['Science',[3,4,5,7,8],[3406,24624]],['Reactions',[9,11],[45748,45749]]];
+function renderIndustry(){const el=$('#v-industry');if(!chars.length){el.innerHTML=empty();return}
+const now=Date.now(),need=chars.filter(c=>!c.scopes.jobs),L=chars.map(c=>({c,t:data.jobs?.[c.id]})).filter(x=>x.t),errs=chars.filter(c=>/Industry/.test(data.sync?.[c.id]?.note||''));
+const all=L.flatMap(({c,t})=>t.j.map(j=>({...j,c,s:j.st==='delivered'?'done':j.st==='paused'?'paused':j.st==='ready'||j.end<=now?'ready':'on'})));
+const rank={ready:0,paused:1,on:2},open=all.filter(j=>j.s!=='done').sort((a,b)=>rank[a.s]-rank[b.s]||a.end-b.end),done=all.filter(j=>j.s==='done').sort((a,b)=>(b.done||b.end)-(a.done||a.end));
+const ready=open.filter(j=>j.s==='ready'),next=open.find(j=>j.s==='on'),used=(c,acts)=>open.filter(j=>j.c.id===c.id&&acts.includes(j.a)).length,max=(c,sk)=>1+sk.reduce((s,k)=>s+(data.skills?.[c.id]?.[k]??0),0);
+const free=i=>L.reduce((s,{c})=>s+Math.max(0,max(c,SLOTS[i][2])-used(c,SLOTS[i][1])),0),inv=done.filter(j=>j.a===8&&j.ok!=null),tries=inv.reduce((s,j)=>s+j.runs,0),wins=inv.reduce((s,j)=>s+j.ok,0),exp=inv.reduce((s,j)=>s+j.runs*(j.prob||0),0);
+const ln=id=>names['loc'+id]?.n||'',act=j=>ACT[j.a]||'Other',odds=j=>j.a===8&&j.prob!=null?` <small class="mute">${(j.prob*100).toFixed(1)}% each, about ${(j.runs*j.prob).toFixed(1)} wins</small>`:'';
+el.innerHTML=`<h2 style="margin-top:0">Science and manufacturing</h2>
+${need.length?`<div class="card warn">EVE only shows industry jobs after you allow it for each character. <div class="rsl" style="margin-top:8px">${need.map(c=>`<button data-jal="${c.id}">Allow ${esc(c.name)}</button>`).join('')}</div></div>`:''}
+${errs.length?`<div class="card warn">Could not read the latest jobs for ${esc(errs.map(c=>c.name).join(', '))}. Showing the last ones read.</div>`:''}
+<div class="kpis"><div class="kpi"><b class="${ready.length?'ok':''}">${L.length?ready.length:'–'}</b><span>ready to collect</span></div><div class="kpi"><b>${next?dur(next.end-now):'–'}</b><span>${next?'until '+esc(next.n)+' is done':'until the next job is done'}</span></div>
+<div class="kpi"><b>${L.length?free(0):'–'}</b><span>free factory slots</span></div><div class="kpi"><b>${L.length?free(1):'–'}</b><span>free science slots</span></div></div>
+${L.length?`<div class="card scroll"><h3>Job slots</h3><table><thead><tr><th>Character</th>${SLOTS.map(s=>`<th>${s[0]}</th>`).join('')}<th>Last read</th></tr></thead><tbody>
+${L.map(({c,t})=>`<tr><td>${esc(c.name)}</td>${SLOTS.map(([n,a,sk])=>{const u=used(c,a),m=max(c,sk);return`<td><div style="display:flex;gap:10px;align-items:center"><span style="min-width:52px">${u} of ${m}</span><div class="bar" style="flex:1;max-width:160px"><i style="width:${Math.min(100,u/m*100)}%"></i></div></div></td>`}).join('')}<td class="mute">${ago(new Date(t.at).toISOString())}</td></tr>`).join('')}</tbody></table></div>
+<div class="card scroll"><h3>Jobs</h3><table><thead><tr><th>Making</th><th>Job</th><th class="n">Runs</th><th>Character</th><th>Progress</th><th>Time left</th><th>Done</th><th class="n">Job fee</th><th>Where</th></tr></thead><tbody>
+${open.map(j=>{const pct=j.s==='ready'?100:Math.max(0,Math.min(100,(now-j.start)/Math.max(1,j.end-j.start)*100));return`<tr><td><b>${esc(j.n)}</b>${odds(j)}</td><td>${act(j)}</td><td class="n">${fmt(j.runs)}</td><td>${esc(j.c.name)}</td><td>${j.s==='paused'?'':`<div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>`}</td><td class="${j.s==='ready'?'ok':j.s==='paused'?'warn':''}">${j.s==='ready'?'Ready to collect':j.s==='paused'?'Paused':dur(j.end-now)}</td><td>${j.s==='paused'?'–':when(j.end)}</td><td class="n">${isk(j.cost)}</td><td class="mute">${esc(ln(j.loc))}</td></tr>`}).join('')||'<tr><td colspan="9" class="mute">No jobs running.</td></tr>'}</tbody></table></div>
+<div class="card scroll"><h3>Collected in the last 30 days</h3>${tries?`<p class="mute" style="margin-top:0">Invention: <b class="${wins>=exp?'ok':'warn'}">${wins} of ${tries} tries worked</b>, about ${exp.toFixed(1)} expected.</p>`:''}<table><thead><tr><th>Made</th><th>Job</th><th class="n">Runs</th><th>Result</th><th>Character</th><th>Finished</th><th class="n">Job fee</th></tr></thead><tbody>
+${done.slice(0,100).map(j=>`<tr><td>${esc(j.n)}</td><td>${act(j)}</td><td class="n">${fmt(j.runs)}</td><td>${j.a===8&&j.ok!=null?`<span class="${j.ok?'ok':'bad'}">${j.ok} of ${j.runs} worked</span>`:'<span class="mute">done</span>'}</td><td>${esc(j.c.name)}</td><td>${when(j.end)}</td><td class="n">${isk(j.cost)}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">None yet.</td></tr>'}</tbody></table>${done.length>100?`<small class="mute">Newest 100 of ${done.length}.</small>`:''}</div>`:''}
+<p class="mute">A finished job keeps its slot until you press Deliver in the game. Jobs you started for your corporation are not listed, and they use your slots too, so you may have fewer free than shown.</p>`;
+el.querySelectorAll('[data-jal]').forEach(b=>b.onclick=()=>openScopes(+b.dataset.jal,['jobs','mining','queue']))}
+
 /* ---------- mining ---------- */
 let mng=null,mngBusy=false,mdays=30,mchar=0;
 async function getMining(){if(mngBusy)return;mngBusy=true;try{mng=await api('mining')}catch(e){msg(e.message,1);mng={rows:[],ore:{t:{}}}}mngBusy=false;if(view==='mining')renderMining()}
@@ -865,7 +895,7 @@ $('#save').onclick=()=>{for(const k of Object.keys(DEF)){const e=$('#'+k);if(e)c
 $('#reprice').onclick=()=>api('prices',{}).then(()=>setTimeout(poll,300)).catch(e=>msg(e.message,1));
 $('#hooksave').onclick=async()=>{try{await api('webhook',{url:$('#hook').value});$('#hook').value='';await loadState();render();msg('Discord setting saved.')}catch(e){msg(e.message,1)}};
 $('#hooktest').onclick=()=>api('webhook-test',{}).then(()=>msg('Test sent. Check Discord.')).catch(e=>msg(e.message,1));
-setInterval(()=>{if((view==='overview'||view==='chars'||view==='training')&&!typing())render()},60000);
+setInterval(()=>{if((view==='overview'||view==='chars'||view==='training'||view==='industry')&&!typing())render()},60000);
 (async()=>{$('#status').textContent='Loading…';try{await loadState();await migrate();await handleCallback();await loadState();show(view)}catch(e){msg(e.message,1)}poll()})();
 }
 </script>

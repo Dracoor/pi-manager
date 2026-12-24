@@ -23,7 +23,7 @@ jobs:
           mkdir -p /tmp/cfg
           docker run -d --name pit -p 47443:443 -v /tmp/cfg:/config pi:test
           for i in $(seq 20); do docker exec pit wget -qO- http://127.0.0.1/health && break; sleep 1; done
-          curl -skf https://localhost:47443/ | grep -q "PI Manager"
+          curl -skf https://localhost:47443/ | grep -q "Eve App"
           curl -skf https://localhost:47443/core.js | grep -q PICore
           curl -skfI https://localhost:47443/fonts/sora.woff2 | grep -qi "font/woff2"
           curl -skf https://localhost:47443/api/state | grep -q '"chars":\[\]'

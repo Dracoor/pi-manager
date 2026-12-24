@@ -1,5 +1,5 @@
 FROM node:22-alpine
-LABEL org.opencontainers.image.title="PI Manager" \
+LABEL org.opencontainers.image.title="Eve App" \
       org.opencontainers.image.description="EVE Online planetary industry manager" \
       org.opencontainers.image.source="https://github.com/Dracoor/pi-manager"
 RUN apk add --no-cache nginx openssl

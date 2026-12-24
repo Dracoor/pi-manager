@@ -1,5 +1,5 @@
 'use strict';
-/* PI Manager server: EVE logins, scheduled refresh, SQLite history, Discord alerts. No npm dependencies. */
+/* Eve App server: EVE logins, scheduled refresh, SQLite history, Discord alerts. No npm dependencies. */
 const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 const{DatabaseSync}=require('node:sqlite');
 const core=require(process.env.CORE||path.join(__dirname,'core.js'));
@@ -10,9 +10,9 @@ const SDE=process.env.SDE_BASE||'https://sde.evetech.net/tranquility/latest';
 const DBFILE=process.env.DB||'/config/pi-manager.db',PORT=+(process.env.PORT||3000);
 const UA='PI-Manager/2 (+https://github.com/Dracoor/pi-manager)';
 const MIN=6e4,HOUR=36e5,DAY=864e5;
-const SKILL_IDS=new Set([2505,2495,2406,2403,13279,33467,16622,3446]);
+const SKILL_IDS=new Set([2505,2495,2406,2403,13279,33467,16622,3446,3387,24625,3406,24624,45748,45749]);
 const S_REQ=['esi-planets.manage_planets.v1','esi-skills.read_skills.v1','esi-assets.read_assets.v1','esi-universe.read_structures.v1'];
-const S_OPT={orders:'esi-markets.read_character_orders.v1',wallet:'esi-wallet.read_character_wallet.v1',structure:'esi-markets.structure_markets.v1',queue:'esi-skills.read_skillqueue.v1',mining:'esi-industry.read_character_mining.v1'};
+const S_OPT={orders:'esi-markets.read_character_orders.v1',wallet:'esi-wallet.read_character_wallet.v1',structure:'esi-markets.structure_markets.v1',queue:'esi-skills.read_skillqueue.v1',mining:'esi-industry.read_character_mining.v1',jobs:'esi-industry.read_character_jobs.v1'};
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 
 /* ---------- database ---------- */
@@ -33,7 +33,7 @@ const q={};const sql=s=>q[s]||(q[s]=db.prepare(s));
 const kv={get(k,d){const r=sql('SELECT v FROM kv WHERE k=?').get(k);return r?JSON.parse(r.v):d},set(k,v){sql('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,JSON.stringify(v))}};
 function txn(f){db.exec('BEGIN');try{f();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
 
-const DEF={clientId:'',callback:'',hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},hooks:{},alertRaid:false,
+const DEF={clientId:'',callback:'',hub:'C-J6MT',days:30,sales:7.5,broker:11.52,skyhook:1,plex:5226000,plexN:500,haulDays:3,shipTo:{},auto:true,compact:false,brokerBy:{},hooks:{},alertRaid:false,alertJob:false,
 alertStop:true,alertSoon:true,alertStore:true,alertHours:2};
 let cfg={...DEF,...kv.get('cfg',{})},data=kv.get('data',{planets:[],skills:{},sync:{},info:{},assets:{},at:null}),prices=kv.get('prices',{regionName:'',at:null,p:{}}),names=kv.get('names',{}),book=kv.get('book',null);
 for(const y of Object.values(data.sync||{}))delete y.busy;
@@ -96,13 +96,20 @@ if(has(c,S_REQ[2]))try{data.assets[c.id]=await readAssets(c)}catch(e){notes.push
 if(has(c,S_OPT.wallet))try{await readWallet(c)}catch(e){notes.push('Sales: '+e.message)}
 if(has(c,S_OPT.orders))try{await readOrders(c)}catch(e){notes.push('Orders: '+e.message)}
 if(has(c,S_OPT.mining))try{await readMining(c)}catch(e){notes.push('Mining: '+e.message)}
+let jb=null;if(has(c,S_OPT.jobs))try{jb=await readJobs(c)}catch(e){notes.push('Industry: '+e.message);jb=data.jobs?.[c.id]||null}
 let tq=null;if(has(c,S_OPT.queue))try{tq=await readQueue(c,s)}catch(e){notes.push('Training: '+e.message);tq=data.training?.[c.id]||null}
 if(!sql('SELECT 1 FROM chars WHERE id=?').get(c.id))return null; // removed meanwhile
-data.skills[c.id]=sk;data.training||={};if(tq)data.training[c.id]=tq;else delete data.training[c.id];data.planets=[...data.planets.filter(p=>p.char!==c.id),...pl];return notes}
+data.skills[c.id]=sk;data.jobs||={};if(jb)data.jobs[c.id]=jb;else delete data.jobs[c.id];data.training||={};if(tq)data.training[c.id]=tq;else delete data.training[c.id];data.planets=[...data.planets.filter(p=>p.char!==c.id),...pl];return notes}
 /* skill queue. A paused queue has no dates; finished skills stay listed until the character logs in */
 async function readQueue(c,s){const r=await esi(`/characters/${c.id}/skillqueue/`,c.id),q=[];
 for(const x of r.sort((a,b)=>a.queue_position-b.queue_position))q.push({id:x.skill_id,n:await nm('types',x.skill_id),lv:x.finished_level,start:Date.parse(x.start_date)||null,end:Date.parse(x.finish_date)||null,s0:x.level_start_sp??0,s1:x.training_start_sp??x.level_start_sp??0,s2:x.level_end_sp??0});
 return{at:Date.now(),sp:s.total_sp||0,free:s.unallocated_sp||0,q}}
+/* industry jobs: everything not delivered yet, plus what finished in the last 30 days */
+async function readJobs(c){const j=[];
+for(const x of await esi(`/characters/${c.id}/industry/jobs/?include_completed=true`,c.id)){const open=/^(active|paused|ready)$/.test(x.status),end=Date.parse(x.end_date);if(!open&&!(x.status==='delivered'&&Date.parse(x.completed_date||x.end_date)>Date.now()-30*DAY))continue;
+const loc=x.station_id||x.facility_id;if(!(names['loc'+loc]?.x>Date.now()-DAY))await locName(loc,c.id);
+j.push({id:x.job_id,a:x.activity_id,n:await nm('types',x.product_type_id||x.blueprint_type_id),bp:x.blueprint_type_id,runs:x.runs,cost:x.cost||0,st:x.status,start:Date.parse(x.start_date),end,done:Date.parse(x.completed_date)||null,prob:x.probability??null,ok:x.successful_runs??null,loc})}
+return{at:Date.now(),j}}
 /* mining ledger: one row per day, system and ore. EVE only keeps recent days, so rows are kept here for good */
 async function readMining(c){const r=await pages(`/characters/${c.id}/mining/`,c.id);
 txn(()=>{const ins=sql('INSERT OR REPLACE INTO mining(day,char,type,sys,qty) VALUES(?,?,?,?,?)');for(const x of r)ins.run(x.date,c.id,x.type_id,x.solar_system_id,x.quantity)});
@@ -162,16 +169,17 @@ if(JSON.stringify(n)!==JSON.stringify(raids)){raids=n;kv.set('raids',n);bump()}}
 
 /* ---------- alerts ---------- */
 async function discord(lines,title){const u=kv.get('webhook','');if(!u)return false;const parts=[];let cur='**'+title+'**';for(const l of lines){if(cur.length+l.length>1800){parts.push(cur);cur=''}cur+='\n'+l}parts.push(cur);
-for(const c of parts){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'PI Manager',content:c,allowed_mentions:{parse:[]}}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('Discord answered '+r.status)}return true}
+for(const c of parts){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'Eve App',content:c,allowed_mentions:{parse:[]}}),signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('Discord answered '+r.status)}return true}
 function findAlerts(){const now=Date.now(),H=Math.max(.5,+cfg.alertHours||2)*HOUR,out=[],rel=t=>`<t:${Math.floor(t/1000)}:R>`;
 for(const c of chars())if(c.bad)out.push(['login:'+c.id+':'+c.exp,`🔑 **${c.name}** needs to log in again`]);
+if(cfg.alertJob)for(const c of chars())for(const j of data.jobs?.[c.id]?.j||[])if(j.st==='ready'||j.st==='active'&&j.end<=now)out.push(['job:'+j.id,`🏭 **${j.n}** (${c.name}): job is ready to collect`]);
 for(const p of data.planets){const rd=raids[p.id];if(cfg.alertRaid&&rd&&rd[1]>now&&rd[0]<now+H)out.push(['raid:'+p.id+':'+rd[0],`⚓ **${p.name}** (${p.charName}): skyhook can be raided from ${rel(rd[0])} until ${rel(rd[1])}`]);const a=analyze(p);for(const e of a.ex){const k=p.id+':'+p.char+':'+e.prod+':'+e.exp;
 if(e.left<=0){if(cfg.alertStop)out.push(['stop:'+k,`🔴 **${p.name}** (${p.charName}): ${e.prod} extractor stopped ${rel(e.exp)}`])}
 else if(e.left<H&&cfg.alertSoon)out.push(['soon:'+k,`🟠 **${p.name}** (${p.charName}): ${e.prod} extractor stops ${rel(e.exp)}`])}
 if(cfg.alertStore&&a.cap){p._cap=a.cap;const S=simPlanet(p);delete p._cap;if(S.over&&S.over<now+H)out.push(['full:'+p.id+':'+p.char+':'+p.last,`📦 **${p.name}** (${p.charName}): storage ${S.over<=now+MIN?'is probably full':'fills '+rel(S.over)}`])}}return out}
 let alerting=false;
 async function alertsCheck(){if(alerting||!kv.get('webhook',''))return;alerting=true;try{const fresh=findAlerts().filter(([k])=>!sql('SELECT 1 FROM alerts WHERE k=?').get(k));if(!fresh.length)return;
-await discord(fresh.map(x=>x[1]),'PI Manager');for(const[k,t]of fresh)sql('INSERT OR REPLACE INTO alerts VALUES(?,?,?)').run(k,Date.now(),t);bump()}
+await discord(fresh.map(x=>x[1]),'Eve App');for(const[k,t]of fresh)sql('INSERT OR REPLACE INTO alerts VALUES(?,?,?)').run(k,Date.now(),t);bump()}
 catch(e){log('alerts',e.message);lastErr.push({at:Date.now(),t:'Discord: '+e.message})}finally{alerting=false}}
 
 /* ---------- schedule ---------- */
@@ -220,13 +228,13 @@ if(b.cfg)for(const k of Object.keys(DEF))if(b.cfg[k]!==undefined&&b.cfg[k]!==nul
 let n=0;for(const c of l)if(c.refresh)try{const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});t.refresh_token=t.refresh_token||c.refresh;addChar(t);n++}catch(e){lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
 if(n||!l.length)kv.set('imported',true);if(n){nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh())}bump();return{ok:true,moved:n}},
 'POST /api/remove':async(u,b)=>{const id=+b.id,c=sql('SELECT * FROM chars WHERE id=?').get(id);if(!c)return{ok:true};
-sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
+sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training','jobs'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
 if(c.refresh)fetch(SSO+'/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token_type_hint:'refresh_token',token:c.refresh,client_id:cfg.clientId}),signal:AbortSignal.timeout(15000)}).catch(()=>{});return{ok:true}},
 'POST /api/refresh':(u,b)=>{if(busy)return{ok:true};const only=Array.isArray(b.only)?b.only.map(Number):null;if(!only)nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh(only));if(!only&&!(book?.at>Date.now()-5*MIN))run(cfg.hub+' market',loadBook);return{ok:true}},
 'POST /api/prices':()=>{run('Prices',loadPrices);return{ok:true}},
 'POST /api/webhook':async(u,b)=>{const w=String(b.url||'').trim();if(!w){kv.set('webhook','');bump();return{ok:true}}
 if(!(process.env.TEST_HOOK&&w.startsWith(process.env.TEST_HOOK))&&!/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(w))bad('That is not a Discord webhook address');kv.set('webhook',w);bump();return{ok:true}},
-'POST /api/webhook-test':async()=>{if(!await discord(['Test message. Alerts are working.'],'PI Manager'))bad('Save a webhook address first');return{ok:true}}};
+'POST /api/webhook-test':async()=>{if(!await discord(['Test message. Alerts are working.'],'Eve App'))bad('Save a webhook address first');return{ok:true}}};
 function addChar(t){const j=jwt(t.access_token),id=+String(j.sub).split(':')[2],sc=[].concat(j.scp||[]).join(' ');if(!id)bad('EVE sent no character');
 sql('INSERT INTO chars(id,name,refresh,access,exp,scopes,bad,ord) VALUES(?,?,?,?,?,?,0,(SELECT COALESCE(MAX(ord),0)+1 FROM chars)) ON CONFLICT(id) DO UPDATE SET name=excluded.name,refresh=excluded.refresh,access=excluded.access,exp=excluded.exp,scopes=excluded.scopes,bad=0').run(id,j.name,t.refresh_token,t.access_token,Date.now()+t.expires_in*1000-60000,sc);
 if(!sc.includes(S_OPT.wallet))wipe(id,'wallet');if(!sc.includes(S_OPT.orders))wipe(id,'orders');if(!sc.includes(S_OPT.mining))sql('DELETE FROM mining WHERE char=?').run(id);for(const k of Object.keys(names))if(names[k]?.x)delete names[k];bump();return id}
@@ -235,7 +243,7 @@ try{const f=R[req.method+' '+u.pathname];if(!f)return send(404,{error:'Not found
 if(req.method==='POST'){if(req.headers['x-pi']!=='1')return send(403,{error:'Forbidden'}); // custom header blocks cross-site posts
 let n=0;const l=[];for await(const c of req){n+=c.length;if(n>1e6)return send(413,{error:'Too large'});l.push(c)}if(n)try{b=JSON.parse(Buffer.concat(l).toString())||{}}catch{return send(400,{error:'Bad JSON'})}}
 send(200,await f(u,b))}catch(e){if(!e.http)log(req.method,u.pathname,e.message);send(e.http||502,{error:e.message})}});
-srv.listen(PORT,process.env.BIND||'127.0.0.1',()=>log('PI Manager server on',srv.address().port,'database',DBFILE));
+srv.listen(PORT,process.env.BIND||'127.0.0.1',()=>log('Eve App server on',srv.address().port,'database',DBFILE));
 nextAll=data.at&&data.planets.every(p=>p.links)?Math.max(Date.now()+5000,Date.parse(data.at)+30*MIN):0;prune();
 setInterval(tickJobs,+(process.env.TICK||15000));setInterval(()=>{alertsCheck()},5*MIN);setInterval(prune,DAY);
 for(const s of['SIGTERM','SIGINT'])process.on(s,()=>{srv.close();db.close();process.exit(0)});
