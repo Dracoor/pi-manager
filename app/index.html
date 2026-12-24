@@ -122,7 +122,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 body{font:14px/1.5 Sora,system-ui,sans-serif;min-height:100vh}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(60vw 55vh at 78% 6%,rgba(30,120,140,.42),transparent 70%),radial-gradient(55vw 60vh at 10% 92%,rgba(22,96,92,.4),transparent 70%),radial-gradient(50vw 42vh at 58% 104%,rgba(140,48,60,.26),transparent 70%),var(--bg)}
 header{background:rgba(4,10,18,.94);padding:8px 24px;gap:8px 20px}header h1{font-size:17px;font-weight:700;letter-spacing:0;margin:0 6px 0 0}
-nav{gap:2px}nav button{background:none;border:0;color:#a9bccd;border-radius:9px;padding:10px 13px}nav button:hover{color:#fff;background:rgba(110,205,255,.07)}nav button.on{background:rgba(110,205,255,.16);color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
+nav{gap:2px}nav button{background:none;border:0;color:#a9bccd;border-radius:9px;padding:10px 9px}nav button:hover{color:#fff;background:rgba(110,205,255,.07)}nav button.on{background:rgba(110,205,255,.16);color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
 .btn{border-radius:10px}.btn:hover:not(:disabled){border-color:var(--acc)}.btn.pri{background:var(--btn);border-color:#9adfff;color:var(--on);box-shadow:0 0 20px rgba(90,190,250,.32)}
 .card,.kpis,.side,.cc,.mside,.hub,.dg{border-radius:14px;box-shadow:inset 0 1px 0 rgba(200,235,255,.1),0 16px 36px rgba(0,0,0,.36)}.card{padding:16px 20px;margin:14px 0}.card>h3:first-child,.mix>h3{margin-top:0}
 h2{font-size:22px;font-weight:600}h3{font-size:16px;font-weight:600}
@@ -160,6 +160,8 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 .hero{display:flex;flex-wrap:wrap;align-items:center;gap:24px 44px;padding:24px 34px!important}.hero h2{font-size:38px;line-height:1.1;margin:0}.hero .tl{font-size:25px;font-weight:600;margin-top:12px}.hero .fx{flex:2 1 460px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px 26px}.fx b{display:block;font-size:23px;font-weight:600;line-height:1.25}.fx span{color:var(--mute);font-size:12.5px}
 @media(max-width:700px){main{padding:12px}.hero{padding:18px!important;justify-content:center}.duo,.tri,.quad,.yp{grid-template-columns:minmax(0,1fr)}.sibs .subs{margin:0}}
 .syt{display:inline-flex;gap:8px;align-items:center;margin-right:10px}.rsl{display:flex;flex-wrap:wrap;gap:6px}.rsl button,.rs{display:inline-flex;gap:6px;align-items:center;border:1px solid #5a86b0;border-radius:8px;background:rgba(6,14,24,.6);color:var(--ink);font:inherit;font-size:12.5px;padding:5px 10px}.rsl button{cursor:pointer;min-height:34px}.rsl button:disabled{opacity:.35;cursor:default}.rs{padding:3px 9px}.rs.dug{background:rgba(110,205,255,.26);border-color:var(--acc);color:#fff}.rsl .on{background:var(--btn);color:var(--on);border-color:#9adfff}.dimr{opacity:.3}
+.trn{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px;margin-top:14px}.trb{padding:14px 16px;flex:1}.trb .now{font-size:18px;font-weight:600;line-height:1.3}.trb .row{display:flex;justify-content:space-between;gap:12px;font-size:13px}.trb .bar{margin:10px 0 6px}
+.trq{margin-top:14px}.trq td{white-space:normal}.trq td.n{white-space:nowrap}.pit{font-size:11px;padding:1px 6px;border-radius:4px;background:rgba(110,205,255,.16);color:var(--acc);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -175,6 +177,8 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <button data-v="hauling">Hauling</button>
 <button data-v="income">Income</button>
 <button data-v="sales">Sales</button>
+<button data-v="mining">Mining</button>
+<button data-v="training">Training</button>
 <button data-v="chars">Characters</button>
 <button data-v="settings">Settings</button>
 </nav>
@@ -192,6 +196,8 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <section id="v-hauling"></section>
 <section id="v-income"></section>
 <section id="v-sales"></section>
+<section id="v-mining"></section>
+<section id="v-training"></section>
 <section id="v-chars"></section>
 <section id="v-settings">
 <h2>Settings</h2>
@@ -220,7 +226,7 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <details><summary>Recent alerts</summary><div id="alog" class="mute"></div></details></div>
 <div class="card"><h3>EVE application</h3>
 <p>At <code>developers.eveonline.com</code>, your application needs this callback URL: <code id="cbhint"></code> and these scopes:</p>
-<p><code>esi-planets.manage_planets.v1</code> <code>esi-skills.read_skills.v1</code> <code>esi-assets.read_assets.v1</code> <code>esi-universe.read_structures.v1</code> <code>esi-markets.structure_markets.v1</code> <code>esi-markets.read_character_orders.v1</code> <code>esi-wallet.read_character_wallet.v1</code></p>
+<p><code>esi-planets.manage_planets.v1</code> <code>esi-skills.read_skills.v1</code> <code>esi-assets.read_assets.v1</code> <code>esi-universe.read_structures.v1</code> <code>esi-markets.structure_markets.v1</code> <code>esi-markets.read_character_orders.v1</code> <code>esi-wallet.read_character_wallet.v1</code> <code>esi-skills.read_skillqueue.v1</code> <code>esi-industry.read_character_mining.v1</code></p>
 <h3>Good to know</h3><ul>
 <li><b>"Invalid redirect" when logging in</b>: the callback above and in your EVE application must match exactly, including the trailing slash.</li>
 <li><b>"Invalid scope" when logging in</b>: a scope in the list above is missing from your EVE application.</li>
@@ -261,7 +267,7 @@ const typing=()=>{const a=document.activeElement;return view==='settings'||$('#s
 let stale=false,down=false;
 async function poll(){clearTimeout(pollT);try{const s=await api('status');if(down){down=false;msg('Server connection is back.')}
 for(const e of s.errors)if(e.at>errSeen){errSeen=e.at;msg(e.t,1)}
-if(s.rev!==srv.rev){const was=srv.busy;await loadState();stale=true;sal=null;if(was&&!srv.busy)delete mord[mk.sel]}setStatus();if(stale&&!typing()){stale=false;render()}}
+if(s.rev!==srv.rev){const was=srv.busy;await loadState();stale=true;sal=null;mng=null;if(was&&!srv.busy)delete mord[mk.sel]}setStatus();if(stale&&!typing()){stale=false;render()}}
 catch(e){if(!down){down=true;msg(e.message,1)}$('#status').textContent='Server not reachable'}
 pollT=setTimeout(poll,srv.busy?1500:15000)}
 async function refreshAll(only){if(!chars.length){msg('Add a character first.',1);show('chars');return}
@@ -269,12 +275,14 @@ try{await api('refresh',only?{only}:{});srv.busy='Starting';setStatus();setTimeo
 async function esi(path){const r=await fetch(ESI+path+(path.includes('?')?'&':'?')+'datasource=tranquility');if(!r.ok)throw new Error(path.split('?')[0]+' '+r.status);return r.json()}
 const OPT=[['structure','Structure market prices','Reads the order book of your home structure, so list prices are real instead of the region average. One character with docking access is enough.'],
 ['orders','Market orders','Reads your open orders: what is listed, how much is left, and whether you have been undercut.'],
-['wallet','Wallet transactions','Records what your PI actually sold for. EVE bundles balance and journal into this permission; PI Manager never requests either.']];
-function openScopes(id){const c=chars.find(x=>x.id===id),d=$('#scopes');if(!cfg.clientId){msg('Enter your EVE Client ID in Settings first.',1);show('settings');return}
+['wallet','Wallet transactions','Records what your PI actually sold for. EVE bundles balance and journal into this permission; PI Manager never requests either.'],
+['queue','Skills in training','Reads the skill queue for the Training screen. First add esi-skills.read_skillqueue.v1 to your EVE application, or EVE refuses the login.'],
+['mining','Mining ledger','Reads what this character mined, for the Mining screen. First add esi-industry.read_character_mining.v1 to your EVE application, or EVE refuses the login.']];
+function openScopes(id,want){const c=chars.find(x=>x.id===id),d=$('#scopes');if(!cfg.clientId){msg('Enter your EVE Client ID in Settings first.',1);show('settings');return}
 d.innerHTML=`<h3>${c?'Scopes · '+esc(c.name):'Add a character'}</h3><b>Required</b>
 ${['Planetary colonies','Character skills','Character assets','Structure names'].map(x=>`<label class="sco"><input type="checkbox" checked disabled><span>${x}</span></label>`).join('')}
-<fieldset><legend>Optional</legend>${OPT.map(([k,l,t])=>`<label class="sco"><input type="checkbox" data-opt="${k}" ${c?.scopes[k]?'checked':''}><span>${l}<small class="mute">${t}</small></span></label>`).join('')}</fieldset>
-<p class="mute">${c?'EVE asks you to pick a character: choose <b>'+esc(c.name)+'</b>. ':''}Turning off orders or wallet deletes those records. All permissions are read-only here.</p>
+<fieldset><legend>Optional</legend>${OPT.map(([k,l,t])=>`<label class="sco"><input type="checkbox" data-opt="${k}" ${c?.scopes[k]||want?.includes(k)?'checked':''}><span>${l}<small class="mute">${t}</small></span></label>`).join('')}</fieldset>
+<p class="mute">${c?'EVE asks you to pick a character: choose <b>'+esc(c.name)+'</b>. ':''}Turning off orders, wallet or mining deletes those records. All permissions are read-only here.</p>
 <div class="dact"><button class="btn" id="scx">Cancel</button><button class="btn pri" id="scgo">Continue to EVE</button></div>`;
 d.showModal();$('#scx').onclick=()=>d.close();$('#scgo').onclick=async()=>{try{const r=await api('login',{optional:[...d.querySelectorAll('[data-opt]:checked')].map(x=>x.dataset.opt),callback:cfg.callback});location.href=r.url}catch(e){d.close();msg(e.message,1)}}}
 async function handleCallback(){const q=new URLSearchParams(location.search);if(!q.get('code')&&!q.get('error'))return;history.replaceState(null,'',location.pathname);
@@ -350,6 +358,8 @@ if(P.length){const el=$('#v-income'),save=()=>{saveCfg();render()};
 el.querySelectorAll('[data-ship]').forEach(b=>b.onchange=()=>{const id=+b.dataset.ship;if(b.checked){const best=chars.filter(x=>x.id!==id).sort((x,y)=>fee(x.id)-fee(y.id))[0];if(best)cfg.shipTo[id]=best.id}else delete cfg.shipTo[id];save()});
 el.querySelectorAll('[data-shipto]').forEach(s=>s.onchange=()=>{cfg.shipTo[+s.dataset.shipto]=+s.value;save()})}}
 if(view==='sales')renderSales();
+if(view==='mining')renderMining();
+if(view==='training')renderTraining();
 if(view==='chars')renderChars();
 if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e){if(e.type==='checkbox')e.checked=cfg[k];else e.value=cfg[k]}}$('#hookst').textContent=srv.hasWebhook?'Saved. Alerts are on.':'Not set. Alerts are off.';$('#alog').innerHTML=(srv.alerts||[]).map(x=>`<div>${when(x.at)} · ${esc(x.txt.replace(/\*\*/g,'').replace(/<t:(\d+):R>/g,(m,t)=>when(t*1000)))}</div>`).join('')||'None yet.';$('#cbhint').textContent=location.origin+location.pathname}}
 
@@ -739,7 +749,7 @@ const tq=$('#tq');tq.oninput=()=>{tr.q=tq.value;const v=tr.q.toLowerCase();const
 /* ---------- sales ---------- */
 let sal=null,salBusy=false,sdays=30;
 async function getSales(){if(salBusy)return;salBusy=true;try{sal=await api('sales')}catch(e){msg(e.message,1);sal={tx:[],orders:[],daily:[]}}salBusy=false;if(view==='sales')renderSales()}
-function dayBars(m,days){const W=1200,H=220,L=54,R=10,T=10,B=26,iw=W-L-R,ih=H-T-B,now=new Date();now.setHours(0,0,0,0);const ds=Array.from({length:days},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-(days-1-i));return d}),v=ds.map(d=>m[d.toDateString()]||0),mx=niceN(Math.max(...v,1)),bw=iw/days;
+function dayBars(m,days,end){const W=1200,H=220,L=54,R=10,T=10,B=26,iw=W-L-R,ih=H-T-B,now=end||new Date();now.setHours(0,0,0,0);const ds=Array.from({length:days},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-(days-1-i));return d}),v=ds.map(d=>m[d.toDateString()]||0),mx=niceN(Math.max(...v,1)),bw=iw/days;
 let g='';for(let i=0;i<=4;i++){const y=T+ih-ih*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" class="gl"/><text x="${L-6}" y="${y+4}" text-anchor="end">${isk(mx*i/4)}</text>`}
 const ev=Math.ceil(days/10);ds.forEach((d,i)=>{const h=v[i]/mx*ih,x=L+i*bw;g+=`<rect x="${x+bw*.15}" y="${T+ih-h}" width="${bw*.7}" height="${h}" rx="2" fill="#6ecdff" fill-opacity=".85"><title>${d.toLocaleDateString()}: ${isk(v[i])}</title></rect>`;if(i%ev===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${d.toLocaleDateString([],{month:'short',day:'numeric'})}</text>`});
 return`<svg class="pchart" viewBox="0 0 ${W} ${H}">${g}</svg>`}
@@ -763,6 +773,63 @@ ${sells.map(o=>`<tr><td>${esc(BYID[o.type].n)}</td><td>${esc(cn(o.char))}</td><t
 ${sal.tx.filter(t=>t.at>since).slice(0,200).map(t=>`<tr><td>${when(t.at)}</td><td>${esc(cn(t.char))}</td><td>${esc(BYID[t.type].n)}</td><td class="${t.buy?'warn':'ok'}">${t.buy?'Bought':'Sold'}</td><td class="n">${fmt(t.qty)}</td><td class="n">${fmtP(t.price)}</td><td class="n">${isk(t.qty*t.price)}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">None in this period.</td></tr>'}</tbody></table></div>`;
 el.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{sdays=+b.dataset.sd;renderSales()});
 $('#txcsv').onclick=()=>{const L=[['When','Character','Product','Type','Units','Price'],...sal.tx.map(t=>[new Date(t.at).toISOString(),cn(t.char),BYID[t.type].n,t.buy?'Bought':'Sold',t.qty,t.price])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-sales.csv';a.click()}}
+
+/* ---------- mining ---------- */
+let mng=null,mngBusy=false,mdays=30,mchar=0;
+async function getMining(){if(mngBusy)return;mngBusy=true;try{mng=await api('mining')}catch(e){msg(e.message,1);mng={rows:[],ore:{t:{}}}}mngBusy=false;if(view==='mining')renderMining()}
+function renderMining(){const el=$('#v-mining');if(!chars.length){el.innerHTML=empty();return}if(!mng){getMining();if(!el.innerHTML)el.innerHTML='<div class="card mute">Loading…</div>';return}
+if(mchar&&!chars.some(c=>c.id===mchar))mchar=0;
+const today=new Date().toISOString().slice(0,10),from=new Date(Date.parse(today)-(mdays-1)*864e5).toISOString().slice(0,10),dt=d=>new Date(d+'T12:00:00'),cn=id=>chars.find(c=>c.id===id)?.name||'?',sn=id=>names['sys'+id]||'Unknown';
+const info=id=>{const o=mng.ore.t[id];return o?{...o,p:Math.max(o.raw,o.comp),how:o.est?'EVE-wide average':o.comp>o.raw?'compressed':'raw'}:{n:'Type '+id,v:0,k:'–',p:0,how:''}};
+const rows=mng.rows.filter(r=>r.day>=from&&(!mchar||r.char===mchar)).map(r=>{const o=info(r.type);return{...r,o,m3:r.qty*o.v,isk:r.qty*o.p}});
+const group=f=>{const m=new Map();for(const r of rows){const k=f(r),g=m.get(k)||{k,o:r.o,q:0,m3:0,isk:0,days:new Set()};g.q+=r.qty;g.m3+=r.m3;g.isk+=r.isk;g.days.add(r.day);m.set(k,g)}return[...m.values()].sort((a,b)=>b.isk-a.isk||b.m3-a.m3)};
+const worth=rows.reduce((s,r)=>s+r.isk,0),vol=rows.reduce((s,r)=>s+r.m3,0),nd=new Set(rows.map(r=>r.day)).size,ores=group(r=>r.type),byDay={};for(const r of rows){const k=dt(r.day).toDateString();byDay[k]=(byDay[k]||0)+r.isk}
+const need=chars.filter(c=>!c.scopes.mining),errs=chars.filter(c=>/Mining/.test(data.sync?.[c.id]?.note||'')),noP=ores.filter(g=>!g.o.p),pc=v=>worth?Math.round(v/worth*100)+'%':'–';
+const small=(h,l,name)=>`<div class="card scroll"><h3>${h}</h3><table><thead><tr><th>Name</th><th class="n">Days</th><th class="n">m³</th><th class="n">Worth</th><th class="n">Share</th></tr></thead><tbody>${l.map(g=>`<tr><td>${esc(name(g.k))}</td><td class="n">${g.days.size}</td><td class="n">${fmt(g.m3)}</td><td class="n"><b>${isk(g.isk)}</b></td><td class="n">${pc(g.isk)}</td></tr>`).join('')||'<tr><td colspan="5" class="mute">Nothing mined in this period.</td></tr>'}</tbody></table></div>`;
+el.innerHTML=`<div class="mhd"><h2 style="margin:0">Mining</h2><div class="rng">${[7,30,90,365].map(d=>`<button data-md="${d}" class="${mdays===d?'on':''}">${d===365?'1Y':d+'D'}</button>`).join('')}</div></div>
+<div class="seg" style="margin:12px 0;flex-wrap:wrap"><button data-mc="0" class="${mchar?'':'on'}">All characters</button>${chars.map(c=>`<button data-mc="${c.id}" class="${mchar===c.id?'on':''}">${esc(c.name)}</button>`).join('')}</div>
+${need.length?`<div class="card warn">EVE only shows mining after you allow it for each character. <div class="rsl" style="margin-top:8px">${need.map(c=>`<button data-mal="${c.id}">Allow ${esc(c.name)}</button>`).join('')}</div></div>`:''}
+${errs.length?`<div class="card warn">Could not read the latest mining for ${esc(errs.map(c=>c.name).join(', '))}. Showing what was saved before.</div>`:''}
+<div class="kpis"><div class="kpi"><b>${isk(worth)}</b><span>worth of everything mined in ${mdays} days</span></div><div class="kpi"><b>${fmt(vol)} m³</b><span>mined</span></div>
+<div class="kpi"><b>${nd?isk(worth/nd):'–'}</b><span>per day you mined (${nd} day${nd===1?'':'s'})</span></div><div class="kpi"><b>${ores[0]?esc(ores[0].o.n):'–'}</b><span>${ores[0]?'earned the most, '+isk(ores[0].isk):'earned the most'}</span></div></div>
+<div class="card"><h3>Worth per day</h3>${dayBars(byDay,mdays,dt(today))}</div>
+<div class="card scroll"><h3>What you mined</h3><table><thead><tr><th>Ore</th><th>Kind</th><th class="n">Units</th><th class="n">m³</th><th class="n">Price each</th><th>Priced as</th><th class="n">ISK per m³</th><th class="n">Worth</th><th class="n">Share</th></tr></thead><tbody>
+${ores.map(g=>`<tr><td>${img(g.k)} ${esc(g.o.n)}</td><td class="mute">${g.o.k}</td><td class="n">${fmt(g.q)}</td><td class="n">${fmt(g.m3)}</td><td class="n">${fmtP(g.o.p)}</td><td class="${g.o.est?'warn':'mute'}">${g.o.p?g.o.how:'no price'}</td><td class="n">${g.o.v&&g.o.p?fmt(g.o.p/g.o.v):'–'}</td><td class="n"><b>${isk(g.isk)}</b></td><td class="n">${pc(g.isk)}</td></tr>`).join('')||'<tr><td colspan="9" class="mute">Nothing mined in this period.</td></tr>'}</tbody></table>${noP.length?`<small class="warn">No price found for ${esc(noP.map(g=>g.o.n).join(', '))}, so the totals leave ${noP.length===1?'it':'them'} out.</small>`:''}</div>
+<div class="duo">${small('By character',group(r=>r.char),cn)}${small('By system',group(r=>r.sys),sn)}</div>
+<div class="card scroll" style="margin-top:12px"><div class="mhd"><h3>Mining log</h3><button class="btn sm" id="mcsv">Export CSV</button></div><table><thead><tr><th>EVE day</th><th>Character</th><th>Ore</th><th>System</th><th class="n">Units</th><th class="n">m³</th><th class="n">Worth</th></tr></thead><tbody>
+${rows.slice(0,200).map(r=>`<tr><td>${r.day}</td><td>${esc(cn(r.char))}</td><td>${esc(r.o.n)}</td><td>${esc(sn(r.sys))}</td><td class="n">${fmt(r.qty)}</td><td class="n">${fmt(r.m3)}</td><td class="n">${isk(r.isk)}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">None in this period.</td></tr>'}</tbody></table>${rows.length>200?`<small class="mute">Newest 200 of ${fmt(rows.length)}. The export has them all.</small>`:''}</div>
+<p class="mute">Worth uses today's prices, before taxes and fees: the 30-day average in ${esc(prices.regionName||'your region')}, sold raw or compressed, whichever pays more. It does not count refining. EVE only shares recent days, so older history builds up from here.</p>`;
+el.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{mdays=+b.dataset.md;renderMining()});el.querySelectorAll('[data-mc]').forEach(b=>b.onclick=()=>{mchar=+b.dataset.mc;renderMining()});
+el.querySelectorAll('[data-mal]').forEach(b=>b.onclick=()=>openScopes(+b.dataset.mal,['queue','mining']));
+$('#mcsv').onclick=()=>{const T=[['EveDay','Character','Ore','Kind','System','Units','m3','PriceEach','Worth'],...rows.map(r=>[r.day,cn(r.char),r.o.n,r.o.k,sn(r.sys),r.qty,Math.round(r.m3),r.o.p.toFixed(2),Math.round(r.isk)])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([T.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='pi-mining.csv';a.click()}}
+
+/* ---------- skills in training ---------- */
+const ROM=['0','I','II','III','IV','V'];
+/* works from the dates in the last snapshot, so it stays right between refreshes */
+function training(c){const t=data.training?.[c.id];if(!t)return{st:c.scopes.queue?'wait':'scope',left:[]};const now=Date.now(),dated=t.q.filter(x=>x.end);
+if(!t.q.length)return{t,st:'empty',left:[]};if(!dated.length)return{t,st:'paused',left:t.q};
+const left=dated.filter(x=>x.end>now),cur=left[0];if(!cur)return{t,st:'empty',left};if(cur.start>now)return{t,st:'paused',left};
+const f=cur.end>cur.start?(now-cur.start)/(cur.end-cur.start):0,sp=cur.s1+(cur.s2-cur.s1)*f;
+return{t,st:'on',left,cur,pct:cur.s2>cur.s0?Math.max(0,Math.min(100,(sp-cur.s0)/(cur.s2-cur.s0)*100)):f*100,rate:(cur.s2-cur.s1)/(cur.end-cur.start)*36e5,end:left.at(-1).end}}
+function renderTraining(){const el=$('#v-training'),now=Date.now(),L=chars.map(c=>({c,...training(c)})),on=L.filter(x=>x.st==='on'),known=L.filter(x=>x.t),next=[...on].sort((a,b)=>a.cur.end-b.cur.end)[0],last=[...on].sort((a,b)=>a.end-b.end)[0];
+if(!chars.length){el.innerHTML=empty();return}
+const sk=x=>`${esc(x.n)} ${ROM[x.lv]||x.lv}${SKILLS[x.id]||TRADE[x.id]?' <span class="pit" title="This skill helps your PI or its sales">PI</span>':''}`;
+const NOTE={wait:['Waiting for the first refresh','Press Refresh from EVE if this does not change.'],empty:['Nothing in training','The skill queue is empty.'],paused:['Queue paused','Skills are queued, but none is training.']};
+const card=x=>{const{c,t,cur}=x;let body;
+if(x.st==='scope')body=`<b class="warn">Needs permission</b><p class="mute" style="margin:4px 0 12px">EVE only shows the skill queue after you allow it for this character.</p><button class="btn sm" data-tsc="${c.id}">Allow</button>`;
+else if(x.st==='on')body=`<div class="now">${sk(cur)}</div><div class="bar" role="progressbar" aria-label="Level progress" aria-valuenow="${Math.floor(x.pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${x.pct.toFixed(1)}%"></i></div>
+<div class="row"><b>${dur(cur.end-now)} left</b><span class="mute">${Math.floor(x.pct)}% · done ${when(cur.end)}</span></div><div class="row mute"><span>${fmt(x.rate)} SP per hour</span><span class="${x.end-now<864e5?'warn':''}">Queue ends ${when(x.end)}</span></div>`;
+else body=`<b class="${x.st==='paused'?'warn':''}">${NOTE[x.st][0]}</b><div class="mute">${NOTE[x.st][1]}</div>`;
+const rest=x.st==='on'?x.left.slice(1):x.left;
+if(rest.length)body+=`<table class="trq"><thead><tr><th>${x.st==='on'?'Up next':'Queued'}</th><th class="n">Takes</th><th class="n">Done</th></tr></thead><tbody>${rest.map(r=>`<tr><td>${sk(r)}</td><td class="n">${r.end&&r.start?dur(r.end-r.start):'–'}</td><td class="n">${r.end?when(r.end):'–'}</td></tr>`).join('')}</tbody></table>`;
+return`<div class="cc"><div class="cch"><img alt="" src="https://images.evetech.net/characters/${c.id}/portrait?size=128"><div><b>${esc(c.name)}</b><div class="mute">${t?fmt(t.sp)+' SP'+(t.free?' · '+fmt(t.free)+' unspent':''):'&nbsp;'}</div></div></div><div class="trb">${body}</div>
+${c.bad?'<div class="ccf"><span class="dot bad"></span><span class="mute">Login expired: log in again from Characters</span></div>':t?`<div class="ccf"><span class="dot ${data.sync?.[c.id]?.err||/Training/.test(data.sync?.[c.id]?.note||'')?'warnd':'ok'}"></span><span class="mute">Read ${ago(new Date(t.at).toISOString())}</span></div>`:''}</div>`};
+el.innerHTML=`<h2 style="margin-top:0">Skills in training</h2><div class="kpis"><div class="kpi"><b>${known.length?on.length+' of '+known.length:'–'}</b><span>characters training</span></div>
+<div class="kpi"><b>${next?dur(next.cur.end-now):'–'}</b><span>${next?'until '+esc(next.cur.n)+' '+(ROM[next.cur.lv]||next.cur.lv)+' ('+esc(next.c.name)+')':'until the next skill finishes'}</span></div>
+<div class="kpi"><b class="${last&&last.end-now<864e5?'warn':''}">${last?dur(last.end-now):'–'}</b><span>${last?'until the first queue runs out ('+esc(last.c.name)+')':'until the first queue runs out'}</span></div>
+<div class="kpi"><b>${known.length?fmt(known.reduce((s,x)=>s+x.t.sp,0)):'–'}</b><span>skill points in total</span></div></div>
+<div class="trn">${L.map(card).join('')}</div><p class="mute">On one EVE account, only one character trains at a time unless you use Multiple Character Training, so an idle character can be normal. Changes made in the game show up after the next refresh.</p>`;
+el.querySelectorAll('[data-tsc]').forEach(b=>b.onclick=()=>openScopes(+b.dataset.tsc,['queue','mining']))}
 
 /* ---------- systems ---------- */
 let sy={name:LS.get('pi.sys',''),d:null,busy:false,err:'',lock:[],hov:'',un:false};
@@ -798,7 +865,7 @@ $('#save').onclick=()=>{for(const k of Object.keys(DEF)){const e=$('#'+k);if(e)c
 $('#reprice').onclick=()=>api('prices',{}).then(()=>setTimeout(poll,300)).catch(e=>msg(e.message,1));
 $('#hooksave').onclick=async()=>{try{await api('webhook',{url:$('#hook').value});$('#hook').value='';await loadState();render();msg('Discord setting saved.')}catch(e){msg(e.message,1)}};
 $('#hooktest').onclick=()=>api('webhook-test',{}).then(()=>msg('Test sent. Check Discord.')).catch(e=>msg(e.message,1));
-setInterval(()=>{if((view==='overview'||view==='chars')&&!typing())render()},60000);
+setInterval(()=>{if((view==='overview'||view==='chars'||view==='training')&&!typing())render()},60000);
 (async()=>{$('#status').textContent='Loading…';try{await loadState();await migrate();await handleCallback();await loadState();show(view)}catch(e){msg(e.message,1)}poll()})();
 }
 </script>

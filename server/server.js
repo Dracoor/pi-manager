@@ -12,7 +12,7 @@ const UA='PI-Manager/2 (+https://github.com/Dracoor/pi-manager)';
 const MIN=6e4,HOUR=36e5,DAY=864e5;
 const SKILL_IDS=new Set([2505,2495,2406,2403,13279,33467,16622,3446]);
 const S_REQ=['esi-planets.manage_planets.v1','esi-skills.read_skills.v1','esi-assets.read_assets.v1','esi-universe.read_structures.v1'];
-const S_OPT={orders:'esi-markets.read_character_orders.v1',wallet:'esi-wallet.read_character_wallet.v1',structure:'esi-markets.structure_markets.v1'};
+const S_OPT={orders:'esi-markets.read_character_orders.v1',wallet:'esi-wallet.read_character_wallet.v1',structure:'esi-markets.structure_markets.v1',queue:'esi-skills.read_skillqueue.v1',mining:'esi-industry.read_character_mining.v1'};
 const log=(...a)=>console.log(new Date().toISOString(),...a);
 
 /* ---------- database ---------- */
@@ -27,6 +27,7 @@ CREATE INDEX IF NOT EXISTS tx_at ON tx(at);
 CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,char INTEGER NOT NULL,type INTEGER NOT NULL,price REAL NOT NULL,remain INTEGER,total INTEGER,issued INTEGER,days INTEGER,loc INTEGER,buy INTEGER);
 CREATE TABLE IF NOT EXISTS daily(day TEXT NOT NULL,char INTEGER NOT NULL,net REAL,gross REAL,PRIMARY KEY(day,char));
 CREATE TABLE IF NOT EXISTS sprice(at INTEGER NOT NULL,type INTEGER NOT NULL,sell REAL,buy REAL,sellvol INTEGER,buyvol INTEGER,PRIMARY KEY(type,at));
+CREATE TABLE IF NOT EXISTS mining(day TEXT NOT NULL,char INTEGER NOT NULL,type INTEGER NOT NULL,sys INTEGER NOT NULL,qty INTEGER NOT NULL,PRIMARY KEY(day,char,type,sys));
 CREATE TABLE IF NOT EXISTS alerts(k TEXT PRIMARY KEY,at INTEGER NOT NULL,txt TEXT);`);
 const q={};const sql=s=>q[s]||(q[s]=db.prepare(s));
 const kv={get(k,d){const r=sql('SELECT v FROM kv WHERE k=?').get(k);return r?JSON.parse(r.v):d},set(k,v){sql('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,JSON.stringify(v))}};
@@ -94,8 +95,29 @@ const notes=[];
 if(has(c,S_REQ[2]))try{data.assets[c.id]=await readAssets(c)}catch(e){notes.push('Assets: '+e.message)}else notes.push('Assets need a new login');
 if(has(c,S_OPT.wallet))try{await readWallet(c)}catch(e){notes.push('Sales: '+e.message)}
 if(has(c,S_OPT.orders))try{await readOrders(c)}catch(e){notes.push('Orders: '+e.message)}
+if(has(c,S_OPT.mining))try{await readMining(c)}catch(e){notes.push('Mining: '+e.message)}
+let tq=null;if(has(c,S_OPT.queue))try{tq=await readQueue(c,s)}catch(e){notes.push('Training: '+e.message);tq=data.training?.[c.id]||null}
 if(!sql('SELECT 1 FROM chars WHERE id=?').get(c.id))return null; // removed meanwhile
-data.skills[c.id]=sk;data.planets=[...data.planets.filter(p=>p.char!==c.id),...pl];return notes}
+data.skills[c.id]=sk;data.training||={};if(tq)data.training[c.id]=tq;else delete data.training[c.id];data.planets=[...data.planets.filter(p=>p.char!==c.id),...pl];return notes}
+/* skill queue. A paused queue has no dates; finished skills stay listed until the character logs in */
+async function readQueue(c,s){const r=await esi(`/characters/${c.id}/skillqueue/`,c.id),q=[];
+for(const x of r.sort((a,b)=>a.queue_position-b.queue_position))q.push({id:x.skill_id,n:await nm('types',x.skill_id),lv:x.finished_level,start:Date.parse(x.start_date)||null,end:Date.parse(x.finish_date)||null,s0:x.level_start_sp??0,s1:x.training_start_sp??x.level_start_sp??0,s2:x.level_end_sp??0});
+return{at:Date.now(),sp:s.total_sp||0,free:s.unallocated_sp||0,q}}
+/* mining ledger: one row per day, system and ore. EVE only keeps recent days, so rows are kept here for good */
+async function readMining(c){const r=await pages(`/characters/${c.id}/mining/`,c.id);
+txn(()=>{const ins=sql('INSERT OR REPLACE INTO mining(day,char,type,sys,qty) VALUES(?,?,?,?,?)');for(const x of r)ins.run(x.date,c.id,x.type_id,x.solar_system_id,x.quantity)});
+for(const s of new Set(r.map(x=>x.solar_system_id)))if(!names['sys'+s])try{names['sys'+s]=(await esi(`/universe/systems/${s}/`)).name}catch{}}
+/* ore prices: 30-day average in the selling region, raw and compressed (one unit compresses to one unit); EVE-wide average if the region has no trades */
+let ore=kv.get('ore',{at:0,region:0,t:{}});
+async function loadOre(){const ids=sql('SELECT DISTINCT type FROM mining').all().map(r=>r.type);if(!ids.length||(ore.region===prices.regionId&&Date.now()-ore.at<6*HOUR&&ids.every(i=>ore.t[i])))return;
+busy='Loading ore prices';bump();const wide=new Map((await esi('/markets/prices/')).map(x=>[x.type_id,x.average_price||0])),t={};
+const avg=async id=>{if(!id||!prices.regionId)return 0;try{let v=0,w=0;for(const x of await esi(`/markets/${prices.regionId}/history/?type_id=${id}`))if(Date.parse(x.date)>Date.now()-30*DAY){v+=x.volume;w+=x.average*x.volume}return v?w/v:0}catch(e){if(e.status===404||e.status===400)return 0;throw e}};
+for(const id of ids){let o=ore.t[id];if(!o){const y=await esi(`/universe/types/${id}/`),g=(await esi(`/universe/groups/${y.group_id}/`)).name;
+const f=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(['Compressed '+y.name])});
+o={n:y.name,v:y.volume||0,k:/moon/i.test(g)?'Moon ore':/^ice/i.test(g)?'Ice':/cloud|gas/i.test(g)?'Gas':'Ore',cid:f.inventory_types?.[0]?.id||0}}
+let raw=await avg(id),comp=await avg(o.cid),est=false;if(!raw&&!comp){est=true;raw=wide.get(id)||0;comp=wide.get(o.cid)||0}
+t[id]={n:o.n,v:o.v,k:o.k,cid:o.cid,raw,comp,est}}
+ore={at:Date.now(),region:prices.regionId,t};kv.set('ore',ore);bump()}
 async function readWallet(c){let from=null;const ins=sql('INSERT OR IGNORE INTO tx(id,char,at,type,qty,price,buy,loc) VALUES(?,?,?,?,?,?,?,?)');
 const mark='walletTo'+c.id,known=kv.get(mark,0);let top=known;
 for(let g=0;g<40;g++){const r=await esi(`/characters/${c.id}/wallet/transactions/${from?'?from_id='+from:''}`,c.id);if(!r.length)break;
@@ -112,7 +134,7 @@ for(const c of l){busy='Reading '+c.name;const old=data.sync[c.id];data.sync[c.i
 try{const notes=await readChar(c);if(notes)data.sync[c.id]={at:new Date().toISOString(),...(notes.length?{note:notes.join('; ')}:{})};else delete data.sync[c.id]}
 catch(e){data.sync[c.id]={at:old?.at,err:e.message};lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
 const o=chars().map(x=>x.id);data.planets=data.planets.filter(p=>o.includes(p.char)).sort((a,b)=>o.indexOf(a.char)-o.indexOf(b.char));saveData()}
-if(!only||!data.at)data.at=new Date().toISOString();saveData();await loadPrices();saveDaily();await alertsCheck()}
+if(!only||!data.at)data.at=new Date().toISOString();saveData();await loadPrices();saveDaily();try{await loadOre()}catch(e){log('ore',e.message);lastErr.push({at:Date.now(),t:'Ore prices: '+e.message})}await alertsCheck()}
 async function loadPrices(){busy='Loading prices';bump();
 const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([cfg.hub])}),sys=ids.systems?.[0];if(!sys)throw new Error('System "'+cfg.hub+'" not found');
 const s=await esi(`/universe/systems/${sys.id}/`),con=await esi(`/universe/constellations/${s.constellation_id}/`),reg=await esi(`/universe/regions/${con.region_id}/`),p={},all=Object.keys(ITEMS);let i=0;
@@ -169,6 +191,7 @@ const state=()=>({...status(),cfg,chars:chars().map(pub),data,prices,names,raids
 function sales(){const orders=sql('SELECT * FROM orders ORDER BY issued DESC').all(),mine=new Set(orders.map(o=>o.id));
 for(const o of orders){const b=book&&book.id===o.loc?book.o[o.type]:null;if(b&&!o.buy){const l=b.s.find(x=>!mine.has(x[2]));o.low=l?l[0]:null;o.checked=true}}
 return{tx:sql('SELECT * FROM tx WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY),orders,daily:sql('SELECT * FROM daily ORDER BY day').all()}}
+const mining=()=>({rows:sql('SELECT day,char,type,sys,qty FROM mining WHERE day>? ORDER BY day DESC').all(new Date(Date.now()-366*DAY).toISOString().slice(0,10)),ore});
 function wipe(id,what){if(what!=='orders'){sql('DELETE FROM tx WHERE char=?').run(id);sql('DELETE FROM kv WHERE k=?').run('walletTo'+id)}if(what!=='wallet')sql('DELETE FROM orders WHERE char=?').run(id)}
 const bad=(m,s=400)=>{const e=new Error(m);e.http=s;throw e};
 /* one solar system's planets; never changes, so it is kept for good once complete */
@@ -181,7 +204,7 @@ planets.sort((a,b)=>a.au-b.au);const o={id:f.id,name:s.name,sec:s.security_statu
 const R={
 'GET /api/system':u=>system(u.searchParams.get('name')),
 'GET /api/health':()=>{sql('SELECT 1').get();return{ok:true}},
-'GET /api/status':status,'GET /api/state':state,'GET /api/sales':sales,
+'GET /api/status':status,'GET /api/state':state,'GET /api/sales':sales,'GET /api/mining':mining,
 'GET /api/book':u=>{const t=+u.searchParams.get('type'),b=book?.o[t];return{at:book?.at||null,has:!!book,sells:b?.s||[],buys:b?.b||[],hist:sql('SELECT at,sell,buy FROM sprice WHERE type=? ORDER BY at').all(t)}},
 'POST /api/cfg':(u,b)=>{const hub=cfg.hub;for(const[k,v]of Object.entries(b)){if(!(k in DEF))continue;const d=DEF[k];
 if(typeof d==='number'){if(!Number.isFinite(+v))bad('Not a number: '+k);cfg[k]=+v}else if(typeof d==='boolean')cfg[k]=!!v;else if(typeof d==='string')cfg[k]=String(v).trim().slice(0,300);else if(v&&typeof v==='object'&&!Array.isArray(v))cfg[k]=v}
@@ -197,7 +220,7 @@ if(b.cfg)for(const k of Object.keys(DEF))if(b.cfg[k]!==undefined&&b.cfg[k]!==nul
 let n=0;for(const c of l)if(c.refresh)try{const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});t.refresh_token=t.refresh_token||c.refresh;addChar(t);n++}catch(e){lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
 if(n||!l.length)kv.set('imported',true);if(n){nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh())}bump();return{ok:true,moved:n}},
 'POST /api/remove':async(u,b)=>{const id=+b.id,c=sql('SELECT * FROM chars WHERE id=?').get(id);if(!c)return{ok:true};
-sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets'])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
+sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
 if(c.refresh)fetch(SSO+'/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token_type_hint:'refresh_token',token:c.refresh,client_id:cfg.clientId}),signal:AbortSignal.timeout(15000)}).catch(()=>{});return{ok:true}},
 'POST /api/refresh':(u,b)=>{if(busy)return{ok:true};const only=Array.isArray(b.only)?b.only.map(Number):null;if(!only)nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh(only));if(!only&&!(book?.at>Date.now()-5*MIN))run(cfg.hub+' market',loadBook);return{ok:true}},
 'POST /api/prices':()=>{run('Prices',loadPrices);return{ok:true}},
@@ -206,7 +229,7 @@ if(!(process.env.TEST_HOOK&&w.startsWith(process.env.TEST_HOOK))&&!/^https:\/\/(
 'POST /api/webhook-test':async()=>{if(!await discord(['Test message. Alerts are working.'],'PI Manager'))bad('Save a webhook address first');return{ok:true}}};
 function addChar(t){const j=jwt(t.access_token),id=+String(j.sub).split(':')[2],sc=[].concat(j.scp||[]).join(' ');if(!id)bad('EVE sent no character');
 sql('INSERT INTO chars(id,name,refresh,access,exp,scopes,bad,ord) VALUES(?,?,?,?,?,?,0,(SELECT COALESCE(MAX(ord),0)+1 FROM chars)) ON CONFLICT(id) DO UPDATE SET name=excluded.name,refresh=excluded.refresh,access=excluded.access,exp=excluded.exp,scopes=excluded.scopes,bad=0').run(id,j.name,t.refresh_token,t.access_token,Date.now()+t.expires_in*1000-60000,sc);
-if(!sc.includes(S_OPT.wallet))wipe(id,'wallet');if(!sc.includes(S_OPT.orders))wipe(id,'orders');for(const k of Object.keys(names))if(names[k]?.x)delete names[k];bump();return id}
+if(!sc.includes(S_OPT.wallet))wipe(id,'wallet');if(!sc.includes(S_OPT.orders))wipe(id,'orders');if(!sc.includes(S_OPT.mining))sql('DELETE FROM mining WHERE char=?').run(id);for(const k of Object.keys(names))if(names[k]?.x)delete names[k];bump();return id}
 const srv=http.createServer(async(req,res)=>{const u=new URL(req.url,'http://x'),send=(s,o)=>{res.writeHead(s,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
 try{const f=R[req.method+' '+u.pathname];if(!f)return send(404,{error:'Not found'});let b={};
 if(req.method==='POST'){if(req.headers['x-pi']!=='1')return send(403,{error:'Forbidden'}); // custom header blocks cross-site posts
