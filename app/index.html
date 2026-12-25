@@ -477,25 +477,39 @@ return`<tr><td><a href="#" data-yp="${p.id}">${globe(p,a,30)}${esc(p.name)}</a><
 document.addEventListener('click',e=>{const t=e.target.closest?.('[data-yp],[data-ysync]');if(!t)return;e.preventDefault();
 if(t.dataset.ysync){refreshAll([+t.dataset.ysync]);return}sel={char:null,planet:+t.dataset.yp};sub='overview';show('planets')});
 
-let aq='',atiers=[1,1,1,1,1],asort=['v',-1];
+let aq='',atiers=[1,1,1,1,1],asort=['val',-1];
 function hookName(loc){for(const[pid,l]of Object.entries(cfg.hooks||{}))if(+l===loc){const p=data.planets.find(x=>x.id===+pid);if(p)return'Skyhook at '+p.name}return''}
-function renderAssets(){const el=$('#v-assets'),A=[];
-for(const c of chars)for(const x of(data.assets?.[c.id]||[])){const it=ITEMS[x.n],L=names['loc'+x.loc]||{},pr=prices.p[x.n]?.price||0;
-A.push({c:c.name,n:x.n,t:it.t,q:x.q,vol:x.q*it.v,val:x.q*pr,loc:hookName(x.loc)||L.n||'Unknown location',sys:L.s?names['sys'+L.s]||'':''})}
+let amode=LS.get('pi.assets','pi'),akind='',achar=0,every=null,everyRev=-1,everyBusy=false;const AMAX=500;
+async function getEvery(){if(everyBusy)return;everyBusy=true;const r=srv.rev;try{every=await api('assets')}catch(e){msg(e.message,1);every=every||{chars:{},types:{},prices:{}}}const first=everyRev<0;everyRev=r;everyBusy=false;if(view==='assets'&&(first||!typing()))renderAssets()}
+function renderAssets(){const el=$('#v-assets'),A=[],all=amode==='all';
+if(all&&(!every||everyRev!==srv.rev&&!srv.busy))getEvery();
+const where=loc=>{const L=names['loc'+loc]||{};return{loc:hookName(loc)||L.n||'Unknown location',sys:L.s?names['sys'+L.s]||'':''}};
+if(all)for(const c of chars)for(const[id,q,loc,par,copy]of every?.chars[c.id]||[]){const T=every.types[id]||{n:'Item '+id,g:'',k:'Loading…',v:0},pi=BYID[id],pr=copy?0:(pi&&prices.p[pi.n]?.price)||every.prices[id]||0;
+A.push({cid:c.id,c:c.name,id,n:T.n,k:T.k,g:T.g,copy,q,vol:q*T.v,val:q*pr,inn:par?every.types[par]?.n||'':'',...where(loc)})}
+else for(const c of chars)for(const x of(data.assets?.[c.id]||[])){const it=ITEMS[x.n],pr=prices.p[x.n]?.price||0;
+A.push({cid:c.id,c:c.name,n:x.n,t:it.t,q:x.q,vol:x.q*it.v,val:x.q*pr,...where(x.loc)})}
 const has=Object.keys(data.assets||{}).length,notes=chars.filter(c=>/Assets/.test(data.sync?.[c.id]?.note||'')).map(c=>c.name);
-const q=aq.toLowerCase(),rows=A.filter(r=>atiers[r.t]&&(!q||[r.c,r.n,r.loc,r.sys].some(v=>v.toLowerCase().includes(q))));
-const k=asort[0];rows.sort((a,b)=>(typeof a[k]==='string'?a[k].localeCompare(b[k]):a[k]-b[k])*asort[1]);
-const sum=f=>rows.reduce((s,r)=>s+r[f],0),bt=[0,1,2,3,4].map(t=>A.filter(r=>r.t===t).reduce((s,r)=>s+r.val,0));
+if(achar&&!chars.some(c=>c.id===achar))achar=0;const mine=A.filter(r=>!achar||r.cid===achar),kinds={};if(all)for(const r of mine)kinds[r.k]=(kinds[r.k]||0)+r.val;if(all&&every&&akind&&!(akind in kinds))akind='';
+const q=aq.toLowerCase(),rows=mine.filter(r=>(all?!akind||r.k===akind:atiers[r.t])&&(!q||[r.c,r.n,r.loc,r.sys,r.g||'',r.inn||''].some(v=>v.toLowerCase().includes(q))));
+if(all&&asort[0]==='t')asort=['val',-1];if(!all&&asort[0]==='k')asort=['val',-1];
+const k=asort[0];rows.sort((a,b)=>(typeof a[k]==='string'?a[k].localeCompare(b[k]):(a[k]||0)-(b[k]||0))*asort[1]);
+const sum=f=>rows.reduce((s,r)=>s+r[f],0),bt=[0,1,2,3,4].map(t=>mine.filter(r=>r.t===t).reduce((s,r)=>s+r.val,0)),shown=all?rows.slice(0,AMAX):rows;
 const H=(f,l,n)=>`<th class="${n?'n':''} srt" data-as="${f}">${l}${asort[0]===f?(asort[1]>0?' ▲':' ▼'):''}</th>`;
-el.innerHTML=`<h2>Assets <small class="mute">PI materials across all characters (hangars, containers, ships)</small></h2>
+const pic=r=>`<img class="ii" width="20" height="20" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://images.evetech.net/types/${r.id}/${r.k==='Blueprint'?(r.copy?'bpc':'bp'):'icon'}?size=32">`;
+el.innerHTML=`<div class="dtb" style="margin-top:0"><h2 style="margin:0 8px 0 0">Assets</h2><div class="seg"><button data-am="pi" class="${all?'':'on'}">PI goods</button><button data-am="all" class="${all?'on':''}">Everything</button></div>
+<select id="achar" aria-label="Character"><option value="0">All characters</option>${chars.map(c=>`<option value="${c.id}" ${c.id===achar?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+${all?`<select id="akind" aria-label="Kind"><option value="">All kinds</option>${Object.entries(kinds).sort((a,b)=>a[0].localeCompare(b[0])).map(([n,v])=>`<option value="${esc(n)}" ${n===akind?'selected':''}>${esc(n)} (${isk(v)})</option>`).join('')}</select>`:''}</div>
 ${notes.length?`<div class="card warn">${esc(notes.join(', '))}: some data could not be read. Click Scopes on the Characters screen to log in again.</div>`:''}
-${!has?`<div class="card mute">No asset data yet. Click Refresh from EVE. If it reports a 403, add the new scopes to your EVE application and log in again.</div>`:''}
+${!has?`<div class="card mute">No asset data yet. Click Refresh from EVE. If it reports a 403, add the new scopes to your EVE application and log in again.</div>`:all&&!every?'<div class="card mute">Loading…</div>':all&&!A.length?'<div class="card mute">The full list appears after the next refresh from EVE.</div>':''}
 <div class="kpis"><div class="kpi"><b>${fmt(sum('q'))}</b><span>total quantity</span></div><div class="kpi"><b>${fmt(sum('vol'))} m³</b><span>total volume</span></div>
-<div class="kpi"><b>${isk(sum('val'))}</b><span>est. value (${esc(cfg.hub)} prices)</span></div><div class="kpi"><b>${new Set(rows.map(r=>r.sys).filter(Boolean)).size}</b><span>systems</span></div></div>
+<div class="kpi"><b>${isk(sum('val'))}</b><span>est. value (${all?'average prices':esc(cfg.hub)+' prices'})</span></div><div class="kpi"><b>${new Set(rows.map(r=>r.sys).filter(Boolean)).size}</b><span>systems</span></div></div>
 <div class="cbar"><input id="aq" placeholder="Search item, character, location…" value="${esc(aq)}">
-${[0,1,2,3,4].map(t=>`<label class="chipt ${atiers[t]?'on':''}"><input type="checkbox" data-at="${t}" ${atiers[t]?'checked':''}>P${t} <span class="mute">${isk(bt[t])}</span></label>`).join('')}</div>
-<div class="card scroll"><table><thead><tr>${H('c','Character')}${H('n','Item')}${H('t','Tier')}${H('q','Quantity',1)}${H('vol','Volume m³',1)}${H('val','Est. value',1)}${H('loc','Location')}${H('sys','System')}</tr></thead><tbody>
-${rows.map(r=>`<tr><td>${esc(r.c)}</td><td>${esc(r.n)}</td><td><span class="tier t${r.t}">P${r.t}</span></td><td class="n">${fmt(r.q)}</td><td class="n">${fmt(r.vol)}</td><td class="n">${isk(r.val)}</td><td>${esc(r.loc)}</td><td>${esc(r.sys)}</td></tr>`).join('')||'<tr><td colspan="8" class="mute">Nothing matches.</td></tr>'}</tbody></table></div>`;
+${all?'<button class="btn sm" id="acsv">Export CSV</button>':[0,1,2,3,4].map(t=>`<label class="chipt ${atiers[t]?'on':''}"><input type="checkbox" data-at="${t}" ${atiers[t]?'checked':''}>P${t} <span class="mute">${isk(bt[t])}</span></label>`).join('')}</div>
+<div class="card scroll"><table><thead><tr>${H('c','Character')}${H('n','Item')}${all?H('k','Kind'):H('t','Tier')}${H('q','Quantity',1)}${H('vol','Volume m³',1)}${H('val','Est. value',1)}${H('loc','Location')}${H('sys','System')}</tr></thead><tbody>
+${shown.map(r=>`<tr><td>${esc(r.c)}</td><td>${all?pic(r)+' ':''}${esc(r.n)}${r.copy?' <small class="mute">copy</small>':''}</td><td>${all?`<span class="mute">${esc(r.k)}</span>`:`<span class="tier t${r.t}">P${r.t}</span>`}</td><td class="n">${fmt(r.q)}</td><td class="n">${fmt(r.vol)}</td><td class="n">${r.val?isk(r.val):'–'}</td><td>${esc(r.loc)}${r.inn?` <small class="mute">in ${esc(r.inn)}</small>`:''}</td><td>${esc(r.sys)}</td></tr>`).join('')||'<tr><td colspan="8" class="mute">Nothing matches.</td></tr>'}</tbody></table>${rows.length>shown.length?`<small class="mute">First ${AMAX} of ${fmt(rows.length)}. Search or filter to narrow it down; the totals and the export count them all.</small>`:''}</div>
+${all?`<p class="mute">PI goods use ${esc(prices.regionName||'your region')} prices and the rest use EVE's average prices, so treat the value as a rough guide. Blueprint copies are not valued. Ships count at their packaged size.</p>`:''}`;
+el.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{amode=b.dataset.am;LS.set('pi.assets',amode);renderAssets()});$('#achar').onchange=e=>{achar=+e.target.value;renderAssets()};const ak=$('#akind');if(ak)ak.onchange=()=>{akind=ak.value;renderAssets()};
+const cs=$('#acsv');if(cs)cs.onclick=()=>{const L=[['Character','Item','Kind','Group','Copy','Quantity','m3','Value','Location','Inside','System'],...rows.map(r=>[r.c,r.n,r.k,r.g,r.copy?'yes':'',r.q,+r.vol.toFixed(2),Math.round(r.val),r.loc,r.inn,r.sys])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='eve-assets.csv';a.click()};
 const i=$('#aq');i.oninput=()=>{aq=i.value;renderAssets();const n=$('#aq');n.focus();n.setSelectionRange(aq.length,aq.length)};
 el.querySelectorAll('[data-at]').forEach(b=>b.onchange=()=>{atiers[+b.dataset.at]=b.checked?1:0;renderAssets()});
 el.querySelectorAll('[data-as]').forEach(h=>h.onclick=()=>{const f=h.dataset.as;asort=asort[0]===f?[f,-asort[1]]:[f,typeof A[0]?.[f]==='string'?1:-1];renderAssets()})}

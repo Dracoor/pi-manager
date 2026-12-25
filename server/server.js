@@ -81,8 +81,19 @@ const s=names[k].s;if(s&&!names['sys'+s])try{names['sys'+s]=(await esi(`/univers
 /* ---------- refresh ---------- */
 async function readAssets(c){const all=await pages(`/characters/${c.id}/assets/`,c.id),by=new Map(all.map(a=>[a.item_id,a]));
 const root=a=>{let x=a,g=0;while(x.location_type==='item'&&by.has(x.location_id)&&g++<10)x=by.get(x.location_id);return x};
-const out=[];for(const a of all){const it=BYID[a.type_id];if(!it)continue;const r=root(a);out.push({n:it.n,q:a.quantity,loc:r.location_id,lt:r.location_type,flag:a.location_flag})}
-for(const id of new Set(out.map(o=>o.loc)))if(!(names['loc'+id]?.x>Date.now()-DAY))await locName(id,c.id);return out}
+const out=[],every=new Map();for(const a of all){const it=BYID[a.type_id],r=root(a),par=a.location_type==='item'?by.get(a.location_id)?.type_id||0:0,copy=a.is_blueprint_copy?1:0,k=[a.type_id,r.location_id,par,copy].join(),e=every.get(k);if(e)e[1]+=a.quantity;else every.set(k,[a.type_id,a.quantity,r.location_id,par,copy]);
+if(it)out.push({n:it.n,q:a.quantity,loc:r.location_id,lt:r.location_type,flag:a.location_flag})}
+kv.set('assets:'+c.id,[...every.values()]);
+for(const id of new Set([...every.values()].map(e=>e[2])))if(!(names['loc'+id]?.x>Date.now()-DAY))await locName(id,c.id);return out}
+/* details of every item owned: name, group, kind and volume never change, so each is read once; prices are EVE-wide averages */
+let types=kv.get('types',{}),wide=kv.get('wide',{at:0,p:{}});
+const owned=()=>chars().flatMap(c=>kv.get('assets:'+c.id,[]));
+async function loadTypes(){const ids=[...new Set(owned().flatMap(e=>e[3]?[e[0],e[3]]:[e[0]]))],miss=ids.filter(i=>!types[i]),G=new Map(),K=new Map();let i=0,err=null;
+const once=(m,k,p)=>{if(!m.has(k))m.set(k,esi(p));return m.get(k)};
+if(miss.length){busy='Reading item details';bump();await Promise.all(Array.from({length:8},async()=>{while(i<miss.length&&!err){const id=miss[i++];try{const t=await esi(`/universe/types/${id}/`),g=await once(G,t.group_id,`/universe/groups/${t.group_id}/`),k=await once(K,g.category_id,`/universe/categories/${g.category_id}/`);
+types[id]={n:t.name,g:g.name,k:k.name,v:t.packaged_volume??t.volume??0};if(i%100===0)kv.set('types',types)}catch(e){if(e.status!==404)err=e;else types[id]={n:'Item '+id,g:'',k:'Other',v:0}}}}));kv.set('types',types)}
+if(ids.length&&(Date.now()-wide.at>6*HOUR||ids.some(x=>!(x in wide.p)))){const m=new Map((await esi('/markets/prices/')).map(x=>[x.type_id,x.average_price||0]));wide={at:Date.now(),p:Object.fromEntries(ids.map(x=>[x,m.get(x)||0]))};kv.set('wide',wide)}
+if(err)throw err}
 /* names and groups of every skill, read in one go (about 25 calls) and kept; read again only when an unknown skill turns up */
 async function skillNames(ids){const miss=ids.filter(i=>!names['sk'+i]);if(!miss.length)return;const g=[],cat=(await esi('/universe/categories/16/')).groups;
 for(const id of cat){const x=await esi(`/universe/groups/${id}/`);for(const t of x.types)g.push([t,x.name])}
@@ -146,7 +157,7 @@ for(const c of l){busy='Reading '+c.name;const old=data.sync[c.id];data.sync[c.i
 try{const notes=await readChar(c);if(notes)data.sync[c.id]={at:new Date().toISOString(),...(notes.length?{note:notes.join('; ')}:{})};else delete data.sync[c.id]}
 catch(e){data.sync[c.id]={at:old?.at,err:e.message};lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
 const o=chars().map(x=>x.id);data.planets=data.planets.filter(p=>o.includes(p.char)).sort((a,b)=>o.indexOf(a.char)-o.indexOf(b.char));saveData()}
-if(!only||!data.at)data.at=new Date().toISOString();saveData();await loadPrices();saveDaily();try{await loadOre()}catch(e){log('ore',e.message);lastErr.push({at:Date.now(),t:'Ore prices: '+e.message})}await alertsCheck()}
+if(!only||!data.at)data.at=new Date().toISOString();saveData();await loadPrices();saveDaily();try{await loadOre()}catch(e){log('ore',e.message);lastErr.push({at:Date.now(),t:'Ore prices: '+e.message})}await alertsCheck();try{await loadTypes()}catch(e){log('items',e.message);lastErr.push({at:Date.now(),t:'Item details: '+e.message})}}
 async function loadPrices(){busy='Loading prices';bump();
 const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([cfg.hub])}),sys=ids.systems?.[0];if(!sys)throw new Error('System "'+cfg.hub+'" not found');
 const s=await esi(`/universe/systems/${sys.id}/`),con=await esi(`/universe/constellations/${s.constellation_id}/`),reg=await esi(`/universe/regions/${con.region_id}/`),p={},all=Object.keys(ITEMS);let i=0;
@@ -217,7 +228,8 @@ planets.sort((a,b)=>a.au-b.au);const o={id:f.id,name:s.name,sec:s.security_statu
 const R={
 'GET /api/system':u=>system(u.searchParams.get('name')),
 'GET /api/health':()=>{sql('SELECT 1').get();return{ok:true}},
-'GET /api/status':status,'GET /api/state':state,'GET /api/sales':sales,'GET /api/mining':mining,
+'GET /api/status':status,'GET /api/state':state,'GET /api/assets':()=>({chars:Object.fromEntries(chars().map(c=>[c.id,kv.get('assets:'+c.id,null)]).filter(x=>x[1])),types,prices:wide.p}),
+'GET /api/sales':sales,'GET /api/mining':mining,
 'GET /api/book':u=>{const t=+u.searchParams.get('type'),b=book?.o[t];return{at:book?.at||null,has:!!book,sells:b?.s||[],buys:b?.b||[],hist:sql('SELECT at,sell,buy FROM sprice WHERE type=? ORDER BY at').all(t)}},
 'POST /api/cfg':(u,b)=>{const hub=cfg.hub;for(const[k,v]of Object.entries(b)){if(!(k in DEF))continue;const d=DEF[k];
 if(typeof d==='number'){if(!Number.isFinite(+v))bad('Not a number: '+k);cfg[k]=+v}else if(typeof d==='boolean')cfg[k]=!!v;else if(typeof d==='string')cfg[k]=String(v).trim().slice(0,300);else if(v&&typeof v==='object'&&!Array.isArray(v))cfg[k]=v}
@@ -233,7 +245,7 @@ if(b.cfg)for(const k of Object.keys(DEF))if(b.cfg[k]!==undefined&&b.cfg[k]!==nul
 let n=0;for(const c of l)if(c.refresh)try{const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});t.refresh_token=t.refresh_token||c.refresh;addChar(t);n++}catch(e){lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
 if(n||!l.length)kv.set('imported',true);if(n){nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh())}bump();return{ok:true,moved:n}},
 'POST /api/remove':async(u,b)=>{const id=+b.id,c=sql('SELECT * FROM chars WHERE id=?').get(id);if(!c)return{ok:true};
-sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training','jobs','allSkills'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
+sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM kv WHERE k=?').run('assets:'+id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training','jobs','allSkills'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
 if(c.refresh)fetch(SSO+'/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token_type_hint:'refresh_token',token:c.refresh,client_id:cfg.clientId}),signal:AbortSignal.timeout(15000)}).catch(()=>{});return{ok:true}},
 'POST /api/refresh':(u,b)=>{if(busy)return{ok:true};const only=Array.isArray(b.only)?b.only.map(Number):null;if(!only)nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh(only));if(!only&&!(book?.at>Date.now()-5*MIN))run(cfg.hub+' market',loadBook);return{ok:true}},
 'POST /api/prices':()=>{run('Prices',loadPrices);return{ok:true}},
