@@ -83,6 +83,10 @@ async function readAssets(c){const all=await pages(`/characters/${c.id}/assets/`
 const root=a=>{let x=a,g=0;while(x.location_type==='item'&&by.has(x.location_id)&&g++<10)x=by.get(x.location_id);return x};
 const out=[];for(const a of all){const it=BYID[a.type_id];if(!it)continue;const r=root(a);out.push({n:it.n,q:a.quantity,loc:r.location_id,lt:r.location_type,flag:a.location_flag})}
 for(const id of new Set(out.map(o=>o.loc)))if(!(names['loc'+id]?.x>Date.now()-DAY))await locName(id,c.id);return out}
+/* names and groups of every skill, read in one go (about 25 calls) and kept; read again only when an unknown skill turns up */
+async function skillNames(ids){const miss=ids.filter(i=>!names['sk'+i]);if(!miss.length)return;const g=[],cat=(await esi('/universe/categories/16/')).groups;
+for(const id of cat){const x=await esi(`/universe/groups/${id}/`);for(const t of x.types)g.push([t,x.name])}
+const by=new Map(g);for(let i=0;i<miss.length;i+=500)for(const n of await esi('/universe/names/',null,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(miss.slice(i,i+500))}))names['sk'+n.id]={n:n.name,g:by.get(n.id)||'Other'}}
 async function readChar(c){
 try{const p=await esi(`/characters/${c.id}/`);data.info[c.id]={corp:await org('corporations',p.corporation_id),al:p.alliance_id?await org('alliances',p.alliance_id):''}}catch{}
 const s=await esi(`/characters/${c.id}/skills/`,c.id),sk={};for(const k of s.skills)if(SKILL_IDS.has(k.skill_id))sk[k.skill_id]=k.active_skill_level;
@@ -91,7 +95,8 @@ for(const pin of d.pins){const o={id:pin.pin_id,la:pin.latitude,lo:pin.longitude
 if(pin.extractor_details){o.ex=pin.extractor_details;o.install=pin.install_time;o.expiry=pin.expiry_time;o.lcs=pin.last_cycle_start}
 else{const sid=pin.schematic_id||pin.factory_details?.schematic_id;if(sid){o.s=await nm('schematics',sid);o.lcs=pin.last_cycle_start}else o.t=await nm('types',pin.type_id)}pins.push(o)}
 pl.push({char:c.id,charName:c.name,id:p.planet_id,name:await nm('planets',p.planet_id),type:p.planet_type,level:p.upgrade_level,last:p.last_update,pins,links:(d.links||[]).map(l=>[l.source_pin_id,l.destination_pin_id,l.link_level||0]),radius:await radius(p.planet_id)})}
-const notes=[];
+const notes=[],full=s.skills.map(k=>[k.skill_id,k.trained_skill_level,k.active_skill_level,k.skillpoints_in_skill]);
+try{await skillNames(full.map(k=>k[0]))}catch(e){notes.push('Skill names: '+e.message)}
 if(has(c,S_REQ[2]))try{data.assets[c.id]=await readAssets(c)}catch(e){notes.push('Assets: '+e.message)}else notes.push('Assets need a new login');
 if(has(c,S_OPT.wallet))try{await readWallet(c)}catch(e){notes.push('Sales: '+e.message)}
 if(has(c,S_OPT.orders))try{await readOrders(c)}catch(e){notes.push('Orders: '+e.message)}
@@ -99,7 +104,7 @@ if(has(c,S_OPT.mining))try{await readMining(c)}catch(e){notes.push('Mining: '+e.
 let jb=null;if(has(c,S_OPT.jobs))try{jb=await readJobs(c)}catch(e){notes.push('Industry: '+e.message);jb=data.jobs?.[c.id]||null}
 let tq=null;if(has(c,S_OPT.queue))try{tq=await readQueue(c,s)}catch(e){notes.push('Training: '+e.message);tq=data.training?.[c.id]||null}
 if(!sql('SELECT 1 FROM chars WHERE id=?').get(c.id))return null; // removed meanwhile
-data.skills[c.id]=sk;data.jobs||={};if(jb)data.jobs[c.id]=jb;else delete data.jobs[c.id];data.training||={};if(tq)data.training[c.id]=tq;else delete data.training[c.id];data.planets=[...data.planets.filter(p=>p.char!==c.id),...pl];return notes}
+data.skills[c.id]=sk;(data.allSkills||={})[c.id]=full;data.jobs||={};if(jb)data.jobs[c.id]=jb;else delete data.jobs[c.id];data.training||={};if(tq)data.training[c.id]=tq;else delete data.training[c.id];data.planets=[...data.planets.filter(p=>p.char!==c.id),...pl];return notes}
 /* skill queue. A paused queue has no dates; finished skills stay listed until the character logs in */
 async function readQueue(c,s){const r=await esi(`/characters/${c.id}/skillqueue/`,c.id),q=[];
 for(const x of r.sort((a,b)=>a.queue_position-b.queue_position))q.push({id:x.skill_id,n:await nm('types',x.skill_id),lv:x.finished_level,start:Date.parse(x.start_date)||null,end:Date.parse(x.finish_date)||null,s0:x.level_start_sp??0,s1:x.training_start_sp??x.level_start_sp??0,s2:x.level_end_sp??0});
@@ -228,7 +233,7 @@ if(b.cfg)for(const k of Object.keys(DEF))if(b.cfg[k]!==undefined&&b.cfg[k]!==nul
 let n=0;for(const c of l)if(c.refresh)try{const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});t.refresh_token=t.refresh_token||c.refresh;addChar(t);n++}catch(e){lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
 if(n||!l.length)kv.set('imported',true);if(n){nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh())}bump();return{ok:true,moved:n}},
 'POST /api/remove':async(u,b)=>{const id=+b.id,c=sql('SELECT * FROM chars WHERE id=?').get(id);if(!c)return{ok:true};
-sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training','jobs'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
+sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training','jobs','allSkills'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
 if(c.refresh)fetch(SSO+'/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token_type_hint:'refresh_token',token:c.refresh,client_id:cfg.clientId}),signal:AbortSignal.timeout(15000)}).catch(()=>{});return{ok:true}},
 'POST /api/refresh':(u,b)=>{if(busy)return{ok:true};const only=Array.isArray(b.only)?b.only.map(Number):null;if(!only)nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh(only));if(!only&&!(book?.at>Date.now()-5*MIN))run(cfg.hub+' market',loadBook);return{ok:true}},
 'POST /api/prices':()=>{run('Prices',loadPrices);return{ok:true}},
