@@ -122,7 +122,7 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 body{font:14px/1.5 Sora,system-ui,sans-serif;min-height:100vh}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(60vw 55vh at 78% 6%,rgba(30,120,140,.42),transparent 70%),radial-gradient(55vw 60vh at 10% 92%,rgba(22,96,92,.4),transparent 70%),radial-gradient(50vw 42vh at 58% 104%,rgba(140,48,60,.26),transparent 70%),var(--bg)}
 header{background:rgba(4,10,18,.94);padding:8px 24px;gap:8px 20px}header h1{font-size:17px;font-weight:700;letter-spacing:0;margin:0 6px 0 0}
-nav{gap:2px}nav button{background:none;border:0;color:#a9bccd;border-radius:9px;padding:10px 9px}nav button:hover{color:#fff;background:rgba(110,205,255,.07)}nav button.on{background:rgba(110,205,255,.16);color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
+nav{gap:1px}nav button{background:none;border:0;color:#a9bccd;border-radius:9px;padding:10px 7px}nav button:hover{color:#fff;background:rgba(110,205,255,.07)}nav button.on{background:rgba(110,205,255,.16);color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
 .btn{border-radius:10px}.btn:hover:not(:disabled){border-color:var(--acc)}.btn.pri{background:var(--btn);border-color:#9adfff;color:var(--on);box-shadow:0 0 20px rgba(90,190,250,.32)}
 .card,.kpis,.side,.cc,.mside,.hub,.dg{border-radius:14px;box-shadow:inset 0 1px 0 rgba(200,235,255,.1),0 16px 36px rgba(0,0,0,.36)}.card{padding:16px 20px;margin:14px 0}.card>h3:first-child,.mix>h3{margin-top:0}
 h2{font-size:22px;font-weight:600}h3{font-size:16px;font-weight:600}
@@ -182,6 +182,7 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <button data-v="sales">Sales</button>
 <button data-v="industry">Industry</button>
 <button data-v="mining">Mining</button>
+<button data-v="ratting">Ratting</button>
 <button data-v="training">Training</button>
 <button data-v="chars">Characters</button>
 <button data-v="settings">Settings</button>
@@ -202,6 +203,7 @@ a{color:var(--acc)}.ccf .btn,.ccf .ib{flex:none}
 <section id="v-sales"></section>
 <section id="v-industry"></section>
 <section id="v-mining"></section>
+<section id="v-ratting"></section>
 <section id="v-training"></section>
 <section id="v-chars"></section>
 <section id="v-settings">
@@ -273,7 +275,7 @@ const typing=()=>{const a=document.activeElement;return view==='settings'||$('#s
 let stale=false,down=false;
 async function poll(){clearTimeout(pollT);try{const s=await api('status');if(down){down=false;msg('Server connection is back.')}
 for(const e of s.errors)if(e.at>errSeen){errSeen=e.at;msg(e.t,1)}
-if(s.rev!==srv.rev){const was=srv.busy;await loadState();stale=true;sal=null;mng=null;if(was&&!srv.busy)delete mord[mk.sel]}setStatus();if(stale&&!typing()){stale=false;render()}}
+if(s.rev!==srv.rev){const was=srv.busy;await loadState();stale=true;sal=null;mng=null;rat=null;if(was&&!srv.busy)delete mord[mk.sel]}setStatus();if(stale&&!typing()){stale=false;render()}}
 catch(e){if(!down){down=true;msg(e.message,1)}$('#status').textContent='Server not reachable'}
 pollT=setTimeout(poll,srv.busy?1500:15000)}
 async function refreshAll(only){if(!chars.length){msg('Add a character first.',1);show('chars');return}
@@ -281,7 +283,7 @@ try{await api('refresh',only?{only}:{});srv.busy='Starting';setStatus();setTimeo
 async function esi(path){const r=await fetch(ESI+path+(path.includes('?')?'&':'?')+'datasource=tranquility');if(!r.ok)throw new Error(path.split('?')[0]+' '+r.status);return r.json()}
 const OPT=[['structure','Structure market prices','Reads the order book of your home structure, so list prices are real instead of the region average. One character with docking access is enough.'],
 ['orders','Market orders','Reads your open orders: what is listed, how much is left, and whether you have been undercut.'],
-['wallet','Wallet transactions','Records what your PI actually sold for. EVE bundles balance and journal into this permission; Eve App never requests either.'],
+['wallet','Wallet','Records what your PI actually sold for, and your bounties for the Ratting screen. From the wallet journal, only bounty and ESS payouts are saved. Eve App never asks for your balance.'],
 ['queue','Skills in training','Reads the skill queue for the Training screen. First add esi-skills.read_skillqueue.v1 to your EVE application, or EVE refuses the login.'],
 ['mining','Mining ledger','Reads what this character mined, for the Mining screen. First add esi-industry.read_character_mining.v1 to your EVE application, or EVE refuses the login.'],
 ['jobs','Industry jobs','Reads manufacturing, research and invention jobs, for the Industry screen. First add esi-industry.read_character_jobs.v1 to your EVE application, or EVE refuses the login.']];
@@ -367,6 +369,7 @@ el.querySelectorAll('[data-shipto]').forEach(s=>s.onchange=()=>{cfg.shipTo[+s.da
 if(view==='sales')renderSales();
 if(view==='industry')renderIndustry();
 if(view==='mining')renderMining();
+if(view==='ratting')renderRatting();
 if(view==='training')renderTraining();
 if(view==='chars')renderChars();
 if(view==='settings'){for(const k of Object.keys(DEF)){const e=$('#'+k);if(e&&document.activeElement!==e){if(e.type==='checkbox')e.checked=cfg[k];else e.value=cfg[k]}}$('#hookst').textContent=srv.hasWebhook?'Saved. Alerts are on.':'Not set. Alerts are off.';$('#alog').innerHTML=(srv.alerts||[]).map(x=>`<div>${when(x.at)} · ${esc(x.txt.replace(/\*\*/g,'').replace(/<t:(\d+):R>/g,(m,t)=>when(t*1000)))}</div>`).join('')||'None yet.';$('#cbhint').textContent=location.origin+location.pathname}}
@@ -797,7 +800,7 @@ const byDay={},by={};for(const t of sold){const k=new Date(t.at).toDateString();
 const w=chars.some(c=>c.scopes.wallet),od=chars.some(c=>c.scopes.orders),dd={};for(const r of sal.daily)dd[r.day]=(dd[r.day]||0)+r.net;const dl=Object.entries(dd).map(([d,v])=>[Date.parse(d+'T12:00:00'),Math.max(0,v)]);
 const sells=sal.orders.filter(o=>!o.buy);
 el.innerHTML=`<div class="mhd"><h2 style="margin:0">Sales</h2><div class="rng">${[7,30,90,365].map(d=>`<button data-sd="${d}" class="${sdays===d?'on':''}">${d===365?'1Y':d+'D'}</button>`).join('')}</div></div>
-${w?'':'<div class="card warn">Real sales need the Wallet transactions permission. On the Characters screen, click Scopes for the character who sells.</div>'}
+${w?'':'<div class="card warn">Real sales need the Wallet permission. On the Characters screen, click Scopes for the character who sells.</div>'}
 <div class="kpis"><div class="kpi"><b>${isk(gross)}</b><span>PI sold in ${sdays} days</span></div><div class="kpi"><b>${isk(net)}</b><span>after fees (at today's rates)</span></div>
 <div class="kpi"><b>${isk(est)}</b><span>current planets' estimate for ${sdays} days</span></div><div class="kpi"><b class="${net>=plex?'ok':'warn'}">${plex?Math.round(net/plex*100):0}%</b><span>of PLEX cost covered by real sales</span></div></div>
 <div class="card"><h3>Sold per day</h3>${dayBars(byDay,sdays)}</div>
@@ -835,6 +838,37 @@ ${l.map(j=>{const pct=j.s==='ready'?100:Math.max(0,Math.min(100,(now-j.start)/Ma
 ${done.slice(0,100).map(j=>`<tr><td>${esc(j.n)}</td><td>${act(j)}</td><td class="n">${fmt(j.runs)}</td><td>${j.a===8&&j.ok!=null?`<span class="${j.ok?'ok':'bad'}">${j.ok} of ${j.runs} worked</span>`:'<span class="mute">done</span>'}</td><td>${esc(j.c.name)}</td><td>${when(j.end)}</td><td class="n">${isk(j.cost)}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">None yet.</td></tr>'}</tbody></table>${done.length>100?`<small class="mute">Newest 100 of ${done.length}.</small>`:''}</div>`:''}
 <p class="mute">A finished job keeps its slot until you press Deliver in the game. Jobs you started for your corporation are not listed, and they use your slots too, so you may have fewer free than shown.</p>`;
 el.querySelectorAll('[data-jal]').forEach(b=>b.onclick=()=>openScopes(+b.dataset.jal,['jobs','mining','queue']))}
+
+/* ---------- ratting ---------- */
+let rat=null,ratBusy=false,rdays=30,rchar=0;
+async function getRatting(){if(ratBusy)return;ratBusy=true;try{rat=ticks((await api('ratting')).rows)}catch(e){msg(e.message,1);rat=[]}ratBusy=false;if(view==='ratting')renderRatting()}
+/* bounties are paid every 20 minutes, so each payout stands for 20 minutes of ratting. Two systems in one payout share it. A gap over 45 minutes starts a new session */
+function ticks(rows){let s=0;const by={};for(const r of rows){r.h=0;r.s=null;if(!r.ess)(by[r.char]||=[]).push(r)}
+for(const l of Object.values(by)){l.sort((a,b)=>a.at-b.at);let last=-1/0;for(let i=0;i<l.length;){let j=i;while(j<l.length&&l[j].at-l[i].at<3e5)j++;if(l[i].at-last>27e5)s++;last=l[i].at;for(let k=i;k<j;k++){l[k].h=1/3/(j-i);l[k].s=s}i=j}}return rows}
+function renderRatting(){const el=$('#v-ratting');if(!chars.length){el.innerHTML=empty();return}if(!rat){getRatting();if(!el.innerHTML)el.innerHTML='<div class="card mute">Loading…</div>';return}
+if(rchar&&!chars.some(c=>c.id===rchar))rchar=0;
+const now=new Date(),from=new Date(now.getFullYear(),now.getMonth(),now.getDate()-rdays+1).getTime(),cn=id=>chars.find(c=>c.id===id)?.name||'?',sn=id=>id?names['sys'+id]||'Unknown':'Unknown',tn=id=>names['types'+id]||'Type '+id;
+const rows=rat.filter(r=>r.at>=from&&(!rchar||r.char===rchar)),kills=r=>r.npc.reduce((s,n)=>s+n[1],0),dur=h=>{const m=Math.round(h*60);return m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')};
+const group=(l,f)=>{const m=new Map();for(const r of l){const k=f(r),g=m.get(k)||{k,b:0,e:0,tax:0,h:0,kills:0,sys:new Set(),char:r.char,t0:r.at,t1:r.at};g[r.ess?'e':'b']+=r.amt;g.tax+=r.tax;g.h+=r.h;g.kills+=kills(r);g.sys.add(r.sys);g.t0=Math.min(g.t0,r.at);g.t1=Math.max(g.t1,r.at);m.set(k,g)}return[...m.values()]},rate=(v,h)=>h?isk(v/h):'–';
+const T=group(rows,()=>0)[0]||{b:0,e:0,tax:0,h:0,kills:0},byDay={},npc={};for(const r of rows){const k=new Date(r.at).toDateString();byDay[k]=(byDay[k]||0)+r.amt;for(const[t,n]of r.npc)npc[t]=(npc[t]||0)+n}
+const ses=group(rows.filter(r=>!r.ess),r=>r.s).sort((a,b)=>b.t1-a.t1),ks=Object.entries(npc).sort((a,b)=>b[1]-a[1]),need=chars.filter(c=>!c.scopes.wallet),errs=chars.filter(c=>/Ratting/.test(data.sync?.[c.id]?.note||''));
+const small=(h,l,name)=>`<div class="card scroll"><h3>${h}</h3><table><thead><tr><th>Name</th><th class="n">Time</th><th class="n">Bounties</th><th class="n">ESS</th><th class="n">Total</th><th class="n">Bounties per hour</th></tr></thead><tbody>${l.sort((a,b)=>b.b+b.e-a.b-a.e).map(g=>`<tr><td>${esc(name(g.k))}</td><td class="n">${dur(g.h)}</td><td class="n">${isk(g.b)}</td><td class="n">${isk(g.e)}</td><td class="n"><b>${isk(g.b+g.e)}</b></td><td class="n">${rate(g.b,g.h)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">No bounties in this period.</td></tr>'}</tbody></table></div>`;
+const allow=need.map(c=>`<button data-ral="${c.id}">Allow ${esc(c.name)}</button>`).join('');
+el.innerHTML=`<div class="mhd"><h2 style="margin:0">Ratting</h2><div class="rng">${[1,7,30,90,365].map(d=>`<button data-rd="${d}" class="${rdays===d?'on':''}">${d===365?'1Y':d===1?'Today':d+'D'}</button>`).join('')}</div></div>
+<div class="seg" style="margin:12px 0;flex-wrap:wrap"><button data-rc="0" class="${rchar?'':'on'}">All characters</button>${chars.map(c=>`<button data-rc="${c.id}" class="${rchar===c.id?'on':''}">${esc(c.name)}</button>`).join('')}</div>
+${need.length?`<div class="card ${need.length===chars.length?'warn':'mute'}">Bounties come from the Wallet permission. Allow it for the characters who rat. <div class="rsl" style="margin-top:8px">${allow}</div></div>`:''}
+${errs.length?`<div class="card warn">Could not read the latest bounties for ${esc(errs.map(c=>c.name).join(', '))}. Showing what was saved before.</div>`:''}
+<div class="kpis"><div class="kpi"><b>${isk(T.b+T.e)}</b><span>into your wallet${T.e?`: ${isk(T.b)} bounties, ${isk(T.e)} ESS`:''}</span></div><div class="kpi"><b>${rate(T.b+T.e,T.h)}</b><span>per hour, ESS included</span></div>
+<div class="kpi"><b>${dur(T.h)}</b><span>ratting, in ${ses.length} session${ses.length===1?'':'s'}</span></div><div class="kpi"><b>${isk(T.tax)}</b><span>corp tax, already taken off</span></div><div class="kpi"><b>${fmt(T.kills)}</b><span>rats killed</span></div></div>
+${rdays===1?'':`<div class="card"><h3>Income per day</h3>${dayBars(byDay,rdays,now)}</div>`}
+<div class="card scroll"><div class="mhd"><h3>Sessions</h3><button class="btn sm" id="rcsv">Export CSV</button></div><table><thead><tr><th>Started about</th><th>Character</th><th>System</th><th class="n">Time</th><th class="n">Rats</th><th class="n">Corp tax</th><th class="n">Bounties</th><th class="n">Per hour</th></tr></thead><tbody>
+${ses.slice(0,100).map(g=>`<tr><td>${when(g.t0-12e5)}</td><td>${esc(cn(g.char))}</td><td>${esc([...g.sys].map(sn).join(', '))}</td><td class="n">${dur(g.h)}</td><td class="n">${fmt(g.kills)}</td><td class="n">${isk(g.tax)}</td><td class="n"><b>${isk(g.b)}</b></td><td class="n">${rate(g.b,g.h)}</td></tr>`).join('')||'<tr><td colspan="8" class="mute">No bounties in this period.</td></tr>'}</tbody></table>${ses.length>100?`<small class="mute">Newest 100 of ${fmt(ses.length)}.</small>`:''}</div>
+<div class="duo">${small('By system',group(rows,r=>r.sys),sn)}${small('By character',group(rows,r=>r.char),cn)}</div>
+<div class="card scroll" style="margin-top:12px"><h3>What you killed</h3><table><thead><tr><th>Rat</th><th class="n">Killed</th></tr></thead><tbody>${ks.slice(0,40).map(([t,n])=>`<tr><td>${esc(tn(t))}</td><td class="n">${fmt(n)}</td></tr>`).join('')||'<tr><td colspan="2" class="mute">Nothing in this period.</td></tr>'}</tbody></table>${ks.length>40?`<small class="mute">Top 40 of ${ks.length} kinds.</small>`:''}</div>
+<p class="mute">EVE pays bounties every 20 minutes, so time is counted as 20 minutes per payout and the hourly figures are estimates. Session figures leave out ESS money, which arrives later. Loot, salvage and escalations are not counted, and EVE does not say which site a bounty came from. New payouts can take over an hour to show up. EVE only shares about 30 days, so older history builds up from here.</p>`;
+el.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{rdays=+b.dataset.rd;renderRatting()});el.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{rchar=+b.dataset.rc;renderRatting()});
+el.querySelectorAll('[data-ral]').forEach(b=>b.onclick=()=>openScopes(+b.dataset.ral,['wallet']));
+$('#rcsv').onclick=()=>{const X=[['Time','Character','System','Kind','Received','CorpTax','Rats'],...rows.map(r=>[new Date(r.at).toISOString(),cn(r.char),sn(r.sys),r.ess?'ESS':'Bounty',Math.round(r.amt),Math.round(r.tax),kills(r)])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([X.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'}));a.download='ratting.csv';a.click()}}
 
 /* ---------- mining ---------- */
 let mng=null,mngBusy=false,mdays=30,mchar=0;

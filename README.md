@@ -1,6 +1,6 @@
 # Eve App
 
-EVE Online companion for planets, sales, mining, industry jobs and skills (first called PI Manager; the image, data path and Unraid name keep `pi-manager` so existing installs carry on), one container: nginx (page + HTTPS) and a small Node server (EVE logins, scheduled refresh, SQLite history, Discord alerts).
+EVE Online companion for planets, sales, mining, ratting, industry jobs and skills (first called PI Manager; the image, data path and Unraid name keep `pi-manager` so existing installs carry on), one container: nginx (page + HTTPS) and a small Node server (EVE logins, scheduled refresh, SQLite history, Discord alerts).
 
 - Image: `ghcr.io/dracoor/pi-manager:latest`, built and tested on every push to `main`
 - Page: `app/index.html`; shared planet maths: `app/core.js`; server: `server/server.js`

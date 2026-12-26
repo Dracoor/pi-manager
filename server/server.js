@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,char INTEGER NOT NULL,t
 CREATE TABLE IF NOT EXISTS daily(day TEXT NOT NULL,char INTEGER NOT NULL,net REAL,gross REAL,PRIMARY KEY(day,char));
 CREATE TABLE IF NOT EXISTS sprice(at INTEGER NOT NULL,type INTEGER NOT NULL,sell REAL,buy REAL,sellvol INTEGER,buyvol INTEGER,PRIMARY KEY(type,at));
 CREATE TABLE IF NOT EXISTS mining(day TEXT NOT NULL,char INTEGER NOT NULL,type INTEGER NOT NULL,sys INTEGER NOT NULL,qty INTEGER NOT NULL,PRIMARY KEY(day,char,type,sys));
+CREATE TABLE IF NOT EXISTS ratting(id INTEGER NOT NULL,char INTEGER NOT NULL,at INTEGER NOT NULL,ess INTEGER NOT NULL,amt REAL NOT NULL,tax REAL NOT NULL,sys INTEGER,npc TEXT,PRIMARY KEY(id,char));
 CREATE TABLE IF NOT EXISTS alerts(k TEXT PRIMARY KEY,at INTEGER NOT NULL,txt TEXT);`);
 const q={};const sql=s=>q[s]||(q[s]=db.prepare(s));
 const kv={get(k,d){const r=sql('SELECT v FROM kv WHERE k=?').get(k);return r?JSON.parse(r.v):d},set(k,v){sql('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,JSON.stringify(v))}};
@@ -110,6 +111,7 @@ const notes=[],full=s.skills.map(k=>[k.skill_id,k.trained_skill_level,k.active_s
 try{await skillNames(full.map(k=>k[0]))}catch(e){notes.push('Skill names: '+e.message)}
 if(has(c,S_REQ[2]))try{data.assets[c.id]=await readAssets(c)}catch(e){notes.push('Assets: '+e.message)}else notes.push('Assets need a new login');
 if(has(c,S_OPT.wallet))try{await readWallet(c)}catch(e){notes.push('Sales: '+e.message)}
+if(has(c,S_OPT.wallet))try{await readRatting(c)}catch(e){notes.push('Ratting: '+e.message)}
 if(has(c,S_OPT.orders))try{await readOrders(c)}catch(e){notes.push('Orders: '+e.message)}
 if(has(c,S_OPT.mining))try{await readMining(c)}catch(e){notes.push('Mining: '+e.message)}
 let jb=null;if(has(c,S_OPT.jobs))try{jb=await readJobs(c)}catch(e){notes.push('Industry: '+e.message);jb=data.jobs?.[c.id]||null}
@@ -147,6 +149,13 @@ for(let g=0;g<40;g++){const r=await esi(`/characters/${c.id}/wallet/transactions
 txn(()=>{for(const t of r)if(BYID[t.type_id])ins.run(t.transaction_id,c.id,Date.parse(t.date),t.type_id,t.quantity,t.unit_price,t.is_buy?1:0,t.location_id)});
 for(const t of r)top=Math.max(top,t.transaction_id);const lo=Math.min(...r.map(t=>t.transaction_id));if(lo<=known||lo===from)break;from=lo}
 kv.set(mark,top)}
+/* ratting: only the bounty and ESS lines of the wallet journal are kept, the rest is dropped unread. The amount is after corp tax;
+the reason lists what died as "type: count" pairs. EVE keeps about 30 days, so rows are kept here for good */
+async function readRatting(c){const r=(await pages(`/characters/${c.id}/wallet/journal/`,c.id)).filter(x=>/^(bounty_prizes?|ess_escrow_transfer)$/.test(x.ref_type)&&x.amount>0);
+const npc=x=>x.ref_type==='ess_escrow_transfer'?[]:[...String(x.reason||'').matchAll(/(\d+):\s*(\d+)/g)].map(m=>[+m[1],+m[2]]),sy=x=>x.context_id>=3e7&&x.context_id<3.3e7?x.context_id:null;
+txn(()=>{const ins=sql('INSERT OR IGNORE INTO ratting(id,char,at,ess,amt,tax,sys,npc) VALUES(?,?,?,?,?,?,?,?)');for(const x of r)ins.run(x.id,c.id,Date.parse(x.date),x.ref_type==='ess_escrow_transfer'?1:0,x.amount,Math.abs(x.tax||0),sy(x),JSON.stringify(npc(x)))});
+for(const s of new Set(r.map(sy)))if(s&&!names['sys'+s])try{names['sys'+s]=(await esi(`/universe/systems/${s}/`)).name}catch{}
+for(const t of new Set(r.flatMap(x=>npc(x).map(n=>n[0]))))try{await nm('types',t)}catch{}}
 async function readOrders(c){const r=await esi(`/characters/${c.id}/orders/`,c.id);
 txn(()=>{sql('DELETE FROM orders WHERE char=?').run(c.id);for(const o of r)if(BYID[o.type_id])sql('INSERT OR REPLACE INTO orders VALUES(?,?,?,?,?,?,?,?,?,?)').run(o.order_id,c.id,o.type_id,o.price,o.volume_remain,o.volume_total,Date.parse(o.issued),o.duration,o.location_id,o.is_buy_order?1:0)});
 for(const id of new Set(r.filter(o=>BYID[o.type_id]).map(o=>o.location_id)))if(!(names['loc'+id]?.x>Date.now()-DAY))await locName(id,c.id)}
@@ -216,7 +225,8 @@ function sales(){const orders=sql('SELECT * FROM orders ORDER BY issued DESC').a
 for(const o of orders){const b=book&&book.id===o.loc?book.o[o.type]:null;if(b&&!o.buy){const l=b.s.find(x=>!mine.has(x[2]));o.low=l?l[0]:null;o.checked=true}}
 return{tx:sql('SELECT * FROM tx WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY),orders,daily:sql('SELECT * FROM daily ORDER BY day').all()}}
 const mining=()=>({rows:sql('SELECT day,char,type,sys,qty FROM mining WHERE day>? ORDER BY day DESC').all(new Date(Date.now()-366*DAY).toISOString().slice(0,10)),ore});
-function wipe(id,what){if(what!=='orders'){sql('DELETE FROM tx WHERE char=?').run(id);sql('DELETE FROM kv WHERE k=?').run('walletTo'+id)}if(what!=='wallet')sql('DELETE FROM orders WHERE char=?').run(id)}
+const ratting=()=>({rows:sql('SELECT char,at,ess,amt,tax,sys,npc FROM ratting WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY).map(r=>({...r,npc:JSON.parse(r.npc||'[]')}))});
+function wipe(id,what){if(what!=='orders'){sql('DELETE FROM ratting WHERE char=?').run(id);sql('DELETE FROM tx WHERE char=?').run(id);sql('DELETE FROM kv WHERE k=?').run('walletTo'+id)}if(what!=='wallet')sql('DELETE FROM orders WHERE char=?').run(id)}
 const bad=(m,s=400)=>{const e=new Error(m);e.http=s;throw e};
 /* one solar system's planets; never changes, so it is kept for good once complete */
 const PT={2016:'barren',11:'temperate',2014:'oceanic',2015:'lava',13:'gas',12:'ice',2017:'storm',2063:'plasma'},AU=149597870700;
@@ -229,7 +239,7 @@ const R={
 'GET /api/system':u=>system(u.searchParams.get('name')),
 'GET /api/health':()=>{sql('SELECT 1').get();return{ok:true}},
 'GET /api/status':status,'GET /api/state':state,'GET /api/assets':()=>({chars:Object.fromEntries(chars().map(c=>[c.id,kv.get('assets:'+c.id,null)]).filter(x=>x[1])),types,prices:wide.p}),
-'GET /api/sales':sales,'GET /api/mining':mining,
+'GET /api/sales':sales,'GET /api/mining':mining,'GET /api/ratting':ratting,
 'GET /api/book':u=>{const t=+u.searchParams.get('type'),b=book?.o[t];return{at:book?.at||null,has:!!book,sells:b?.s||[],buys:b?.b||[],hist:sql('SELECT at,sell,buy FROM sprice WHERE type=? ORDER BY at').all(t)}},
 'POST /api/cfg':(u,b)=>{const hub=cfg.hub;for(const[k,v]of Object.entries(b)){if(!(k in DEF))continue;const d=DEF[k];
 if(typeof d==='number'){if(!Number.isFinite(+v))bad('Not a number: '+k);cfg[k]=+v}else if(typeof d==='boolean')cfg[k]=!!v;else if(typeof d==='string')cfg[k]=String(v).trim().slice(0,300);else if(v&&typeof v==='object'&&!Array.isArray(v))cfg[k]=v}
