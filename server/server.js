@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS mining(day TEXT NOT NULL,char INTEGER NOT NULL,type I
 CREATE TABLE IF NOT EXISTS ratting(id INTEGER NOT NULL,char INTEGER NOT NULL,at INTEGER NOT NULL,ess INTEGER NOT NULL,amt REAL NOT NULL,tax REAL NOT NULL,sys INTEGER,npc TEXT,PRIMARY KEY(id,char));
 CREATE TABLE IF NOT EXISTS sites(id INTEGER PRIMARY KEY AUTOINCREMENT,char INTEGER NOT NULL,type TEXT NOT NULL,t0 INTEGER NOT NULL,t1 INTEGER,loot REAL NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS alerts(k TEXT PRIMARY KEY,at INTEGER NOT NULL,txt TEXT);`);
+{const have=new Set(db.prepare('PRAGMA table_info(sites)').all().map(c=>c.name));for(const c of['ship','fit','esc','rare'])if(!have.has(c))db.exec(`ALTER TABLE sites ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`)}
 const q={};const sql=s=>q[s]||(q[s]=db.prepare(s));
 const kv={get(k,d){const r=sql('SELECT v FROM kv WHERE k=?').get(k);return r?JSON.parse(r.v):d},set(k,v){sql('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,JSON.stringify(v))}};
 function txn(f){db.exec('BEGIN');try{f();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}
@@ -237,15 +238,17 @@ const s=await esi(`/universe/systems/${f.id}/`),planets=await Promise.all((s.pla
 let region='';try{const c=await esi(`/universe/constellations/${s.constellation_id}/`);region=(await esi(`/universe/regions/${c.region_id}/`)).name}catch{}
 planets.sort((a,b)=>a.au-b.au);const o={id:f.id,name:s.name,sec:s.security_status,region,planets};if(planets.every(p=>p.radius))kv.set(key,o);return o}
 /* ratting sites the player logs: Start, Done, or typed in afterwards. One character can only be in one site at a time */
-const siteCheck=(b,id)=>{const o={char:+b.char,type:String(b.type||'').trim().slice(0,40),t0:Math.round(+b.t0),t1:b.t1==null?null:Math.round(+b.t1),loot:+b.loot||0},now=Date.now();
+const word=v=>String(v??'').trim().slice(0,60);
+const siteCheck=(b,id)=>{const o={ship:word(b.ship),fit:word(b.fit),esc:word(b.esc),rare:word(b.rare),char:+b.char,type:String(b.type||'').trim().slice(0,40),t0:Math.round(+b.t0),t1:b.t1==null?null:Math.round(+b.t1),loot:+b.loot||0},now=Date.now();
 if(!sql('SELECT 1 FROM chars WHERE id=?').get(o.char))bad('Pick a character');if(!o.type)bad('Pick a site type');if(!(o.t0>0)||o.t0>now+MIN)bad('Check the start time');if(!(o.loot>=0&&o.loot<1e13))bad('Check the loot value');
 if(o.t1!==null&&(!(o.t1>o.t0)||o.t1>now+MIN))bad('The finish must be after the start, and not in the future');if(o.t1!==null&&o.t1-o.t0>12*HOUR)bad('That is over 12 hours. Check the times');
 const x=sql('SELECT * FROM sites WHERE char=? AND id<>?').all(o.char,id||0).find(s=>s.t0<(o.t1??1/0)-MIN&&(s.t1??1/0)>o.t0+MIN);if(x)bad('That overlaps another logged site ('+x.type+')'+(x.t1===null?', which is still running':''));return o};
-const siteAdd=o=>sql('INSERT INTO sites(char,type,t0,t1,loot) VALUES(?,?,?,?,?)').run(o.char,o.type,o.t0,o.t1,o.loot);
+const siteAdd=o=>sql('INSERT INTO sites(char,type,t0,t1,loot,ship,fit,esc,rare) VALUES(?,?,?,?,?,?,?,?,?)').run(o.char,o.type,o.t0,o.t1,o.loot,o.ship,o.fit,o.esc,o.rare);
 const R={
-'POST /api/site-start':(u,b)=>{const now=Date.now();txn(()=>{sql('UPDATE sites SET t1=MAX(?,t0+1000) WHERE char=? AND t1 IS NULL').run(now,+b.char);siteAdd(siteCheck({char:b.char,type:b.type,t0:now},0))});bump();return{ok:true}},
+'POST /api/site-start':(u,b)=>{const now=Date.now();txn(()=>{sql('UPDATE sites SET t1=MAX(?,t0+1000) WHERE char=? AND t1 IS NULL').run(now,+b.char);siteAdd(siteCheck({char:b.char,type:b.type,ship:b.ship,fit:b.fit,t0:now},0))});bump();return{ok:true}},
 'POST /api/site-done':(u,b)=>{sql('UPDATE sites SET t1=MAX(?,t0+1000) WHERE id=? AND t1 IS NULL').run(Date.now(),+b.id);bump();return{ok:true}},
-'POST /api/site-save':(u,b)=>{const id=+b.id||0,o=siteCheck(b,id);if(id)sql('UPDATE sites SET char=?,type=?,t0=?,t1=?,loot=? WHERE id=?').run(o.char,o.type,o.t0,o.t1,o.loot,id);else siteAdd(o);bump();return{ok:true}},
+'POST /api/site-save':(u,b)=>{const id=+b.id||0,o=siteCheck(b,id);if(id)sql('UPDATE sites SET char=?,type=?,t0=?,t1=?,loot=?,ship=?,fit=?,esc=?,rare=? WHERE id=?').run(o.char,o.type,o.t0,o.t1,o.loot,o.ship,o.fit,o.esc,o.rare,id);else siteAdd(o);bump();return{ok:true}},
+'POST /api/site-find':(u,b)=>{if(!['esc','rare'].includes(b.k))bad('Unknown field');sql(`UPDATE sites SET ${b.k}=? WHERE id=?`).run(word(b.v),+b.id);bump();return{ok:true}},
 'POST /api/site-delete':(u,b)=>{sql('DELETE FROM sites WHERE id=?').run(+b.id);bump();return{ok:true}},
 'GET /api/system':u=>system(u.searchParams.get('name')),
 'GET /api/health':()=>{sql('SELECT 1').get();return{ok:true}},
