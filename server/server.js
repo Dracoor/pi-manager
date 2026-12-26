@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS daily(day TEXT NOT NULL,char INTEGER NOT NULL,net REA
 CREATE TABLE IF NOT EXISTS sprice(at INTEGER NOT NULL,type INTEGER NOT NULL,sell REAL,buy REAL,sellvol INTEGER,buyvol INTEGER,PRIMARY KEY(type,at));
 CREATE TABLE IF NOT EXISTS mining(day TEXT NOT NULL,char INTEGER NOT NULL,type INTEGER NOT NULL,sys INTEGER NOT NULL,qty INTEGER NOT NULL,PRIMARY KEY(day,char,type,sys));
 CREATE TABLE IF NOT EXISTS ratting(id INTEGER NOT NULL,char INTEGER NOT NULL,at INTEGER NOT NULL,ess INTEGER NOT NULL,amt REAL NOT NULL,tax REAL NOT NULL,sys INTEGER,npc TEXT,PRIMARY KEY(id,char));
+CREATE TABLE IF NOT EXISTS sites(id INTEGER PRIMARY KEY AUTOINCREMENT,char INTEGER NOT NULL,type TEXT NOT NULL,t0 INTEGER NOT NULL,t1 INTEGER,loot REAL NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS alerts(k TEXT PRIMARY KEY,at INTEGER NOT NULL,txt TEXT);`);
 const q={};const sql=s=>q[s]||(q[s]=db.prepare(s));
 const kv={get(k,d){const r=sql('SELECT v FROM kv WHERE k=?').get(k);return r?JSON.parse(r.v):d},set(k,v){sql('INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k,JSON.stringify(v))}};
@@ -225,7 +226,7 @@ function sales(){const orders=sql('SELECT * FROM orders ORDER BY issued DESC').a
 for(const o of orders){const b=book&&book.id===o.loc?book.o[o.type]:null;if(b&&!o.buy){const l=b.s.find(x=>!mine.has(x[2]));o.low=l?l[0]:null;o.checked=true}}
 return{tx:sql('SELECT * FROM tx WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY),orders,daily:sql('SELECT * FROM daily ORDER BY day').all()}}
 const mining=()=>({rows:sql('SELECT day,char,type,sys,qty FROM mining WHERE day>? ORDER BY day DESC').all(new Date(Date.now()-366*DAY).toISOString().slice(0,10)),ore});
-const ratting=()=>({rows:sql('SELECT char,at,ess,amt,tax,sys,npc FROM ratting WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY).map(r=>({...r,npc:JSON.parse(r.npc||'[]')}))});
+const ratting=()=>({rows:sql('SELECT char,at,ess,amt,tax,sys,npc FROM ratting WHERE at>? ORDER BY at DESC').all(Date.now()-366*DAY).map(r=>({...r,npc:JSON.parse(r.npc||'[]')})),sites:sql('SELECT * FROM sites WHERE t0>? ORDER BY t0 DESC').all(Date.now()-366*DAY),now:Date.now()});
 function wipe(id,what){if(what!=='orders'){sql('DELETE FROM ratting WHERE char=?').run(id);sql('DELETE FROM tx WHERE char=?').run(id);sql('DELETE FROM kv WHERE k=?').run('walletTo'+id)}if(what!=='wallet')sql('DELETE FROM orders WHERE char=?').run(id)}
 const bad=(m,s=400)=>{const e=new Error(m);e.http=s;throw e};
 /* one solar system's planets; never changes, so it is kept for good once complete */
@@ -235,7 +236,17 @@ const ids=await esi('/universe/ids/',null,{method:'POST',headers:{'Content-Type'
 const s=await esi(`/universe/systems/${f.id}/`),planets=await Promise.all((s.planets||[]).map(async({planet_id:id})=>{const p=await esi(`/universe/planets/${id}/`),q=p.position;return{id,name:p.name,type:PT[p.type_id]||'other',au:Math.hypot(q.x,q.y,q.z)/AU,radius:await radius(id)}}));
 let region='';try{const c=await esi(`/universe/constellations/${s.constellation_id}/`);region=(await esi(`/universe/regions/${c.region_id}/`)).name}catch{}
 planets.sort((a,b)=>a.au-b.au);const o={id:f.id,name:s.name,sec:s.security_status,region,planets};if(planets.every(p=>p.radius))kv.set(key,o);return o}
+/* ratting sites the player logs: Start, Done, or typed in afterwards. One character can only be in one site at a time */
+const siteCheck=(b,id)=>{const o={char:+b.char,type:String(b.type||'').trim().slice(0,40),t0:Math.round(+b.t0),t1:b.t1==null?null:Math.round(+b.t1),loot:+b.loot||0},now=Date.now();
+if(!sql('SELECT 1 FROM chars WHERE id=?').get(o.char))bad('Pick a character');if(!o.type)bad('Pick a site type');if(!(o.t0>0)||o.t0>now+MIN)bad('Check the start time');if(!(o.loot>=0&&o.loot<1e13))bad('Check the loot value');
+if(o.t1!==null&&(!(o.t1>o.t0)||o.t1>now+MIN))bad('The finish must be after the start, and not in the future');if(o.t1!==null&&o.t1-o.t0>12*HOUR)bad('That is over 12 hours. Check the times');
+const x=sql('SELECT * FROM sites WHERE char=? AND id<>?').all(o.char,id||0).find(s=>s.t0<(o.t1??1/0)-MIN&&(s.t1??1/0)>o.t0+MIN);if(x)bad('That overlaps another logged site ('+x.type+')'+(x.t1===null?', which is still running':''));return o};
+const siteAdd=o=>sql('INSERT INTO sites(char,type,t0,t1,loot) VALUES(?,?,?,?,?)').run(o.char,o.type,o.t0,o.t1,o.loot);
 const R={
+'POST /api/site-start':(u,b)=>{const now=Date.now();txn(()=>{sql('UPDATE sites SET t1=MAX(?,t0+1000) WHERE char=? AND t1 IS NULL').run(now,+b.char);siteAdd(siteCheck({char:b.char,type:b.type,t0:now},0))});bump();return{ok:true}},
+'POST /api/site-done':(u,b)=>{sql('UPDATE sites SET t1=MAX(?,t0+1000) WHERE id=? AND t1 IS NULL').run(Date.now(),+b.id);bump();return{ok:true}},
+'POST /api/site-save':(u,b)=>{const id=+b.id||0,o=siteCheck(b,id);if(id)sql('UPDATE sites SET char=?,type=?,t0=?,t1=?,loot=? WHERE id=?').run(o.char,o.type,o.t0,o.t1,o.loot,id);else siteAdd(o);bump();return{ok:true}},
+'POST /api/site-delete':(u,b)=>{sql('DELETE FROM sites WHERE id=?').run(+b.id);bump();return{ok:true}},
 'GET /api/system':u=>system(u.searchParams.get('name')),
 'GET /api/health':()=>{sql('SELECT 1').get();return{ok:true}},
 'GET /api/status':status,'GET /api/state':state,'GET /api/assets':()=>({chars:Object.fromEntries(chars().map(c=>[c.id,kv.get('assets:'+c.id,null)]).filter(x=>x[1])),types,prices:wide.p}),
@@ -255,7 +266,7 @@ if(b.cfg)for(const k of Object.keys(DEF))if(b.cfg[k]!==undefined&&b.cfg[k]!==nul
 let n=0;for(const c of l)if(c.refresh)try{const t=await token({grant_type:'refresh_token',refresh_token:c.refresh,client_id:cfg.clientId});t.refresh_token=t.refresh_token||c.refresh;addChar(t);n++}catch(e){lastErr.push({at:Date.now(),t:c.name+': '+e.message})}
 if(n||!l.length)kv.set('imported',true);if(n){nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh())}bump();return{ok:true,moved:n}},
 'POST /api/remove':async(u,b)=>{const id=+b.id,c=sql('SELECT * FROM chars WHERE id=?').get(id);if(!c)return{ok:true};
-sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM kv WHERE k=?').run('assets:'+id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training','jobs','allSkills'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
+sql('DELETE FROM chars WHERE id=?').run(id);wipe(id);sql('DELETE FROM sites WHERE char=?').run(id);sql('DELETE FROM kv WHERE k=?').run('assets:'+id);sql('DELETE FROM mining WHERE char=?').run(id);sql('DELETE FROM daily WHERE char=?').run(id);data.planets=data.planets.filter(p=>p.char!==id);for(const k of['skills','sync','info','assets','training','jobs','allSkills'])if(data[k])delete data[k][id];delete cfg.shipTo[id];delete cfg.brokerBy[id];kv.set('cfg',cfg);saveData();
 if(c.refresh)fetch(SSO+'/revoke',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token_type_hint:'refresh_token',token:c.refresh,client_id:cfg.clientId}),signal:AbortSignal.timeout(15000)}).catch(()=>{});return{ok:true}},
 'POST /api/refresh':(u,b)=>{if(busy)return{ok:true};const only=Array.isArray(b.only)?b.only.map(Number):null;if(!only)nextAll=Date.now()+30*MIN;run('Refresh',()=>refresh(only));if(!only&&!(book?.at>Date.now()-5*MIN))run(cfg.hub+' market',loadBook);return{ok:true}},
 'POST /api/prices':()=>{run('Prices',loadPrices);return{ok:true}},
